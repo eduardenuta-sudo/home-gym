@@ -68,6 +68,14 @@ export const proposedKg = (lastEntry) => {
   return lastEntry.sets.map((s, i) => (hasPlan ? (next[i] ?? s.kg ?? null) : null));
 };
 
+// Tempo di allenamento in ms: conta da "Inizia allenamento", non avanza mentre l'allenamento è in pausa (pausedAt) e
+// toglie le pause già fatte (pausedTotal). Bozze vecchie senza trainingStartedAt: contano dall'avvio.
+export const trainingElapsedMs = (s, now) => {
+  const start = s.trainingStartedAt === undefined ? s.startedAt : s.trainingStartedAt;
+  if (start == null) return 0;
+  return Math.max(0, (s.pausedAt ?? now) - start - (s.pausedTotal ?? 0));
+};
+
 export const newSession = (scheda, sessions, today, now) => {
   const items = scheda.items.filter((i) => !i.hidden).sort((a, b) => a.order - b.order);
   const entries = items.map((item) => {

@@ -47,7 +47,7 @@ const start = async () => {
   // (senza passare dalla home). Il pulsante "Home" resta sempre disponibile.
   if (!location.hash || location.hash === '#/') {
     const RECENT_MS = 12 * 3600 * 1000;
-    const drafts = (await db.getAll('sessions')).filter((s) => s.endedAt == null && Date.now() - (s.updatedAt ?? s.startedAt) < RECENT_MS);
+    const drafts = (await db.getAll('sessions')).filter((s) => s.endedAt == null && s.pausedAt == null && Date.now() - (s.updatedAt ?? s.startedAt) < RECENT_MS); // in pausa ("Continua più tardi"): si parte dalla Home
     drafts.sort((x, y) => (y.updatedAt ?? y.startedAt) - (x.updatedAt ?? x.startedAt));
     // replaceState: non scatta "hashchange", così la schermata si disegna una volta sola.
     if (drafts[0]) history.replaceState(null, '', `#/riprendi/${encodeURIComponent(drafts[0].schedaId)}`);

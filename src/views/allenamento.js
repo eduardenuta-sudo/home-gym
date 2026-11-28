@@ -1,7 +1,7 @@
 import { h, icon, modal, confirmBox, toast, todayIso, mmss } from '../ui.js';
 import {
   formatDate, formatDuration, formatKg, formatSet, isEntryDone, kgToCopy, lastSession, summarize, isSetDone, lastBoxState, lastDone, newSession,
-  parseKg, tonnage, addSet, removeLastSet,
+  parseKg, tonnage, addSet, removeLastSet, trainingElapsedMs,
 } from '../domain.js';
 import { createTimer, toSeconds } from '../timer.js';
 import { ringReal, unlockAudio, releaseAudio } from '../alarm.js';
@@ -74,6 +74,13 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
     await db.put('sessions', session);
   };
 
+  // Riprendendo un allenamento messo in pausa ("Continua più tardi"): il tempo riparte da dove si era fermato.
+  if (session.pausedAt != null) {
+    session.pausedTotal = (session.pausedTotal ?? 0) + (Date.now() - session.pausedAt);
+    session.pausedAt = null;
+    persist();
+  }
+
   // Timer in corso salvato: se la pagina viene chiusa dal telefono, si può riprendere.
   const saveTimer = (exerciseId) => db.setMeta('runningTimer', { sessionId: session.id, exerciseId, endAt: timer.endsAt(), pausedLeft: timer.paused() ? timer.remaining() : null, total: timerTotal });
   const clearTimer = () => db.setMeta('runningTimer', null);
@@ -113,12 +120,12 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
   // Cronometro del tempo di allenamento e totale in fondo.
   const stopwatch = h('b', {}, '0:00');
   const totalTon = h('b', {}, '0 kg');
-  // Il tempo conta solo dopo "Inizia allenamento" (le bozze vecchie, senza questo campo, contano dall'avvio).
+  // Il tempo conta solo dopo "Inizia allenamento" (le bozze vecchie, senza questo campo, contano dall'avvio) e si ferma quando si esce con "Continua più tardi".
   const trainingStart = () => (session.trainingStartedAt === undefined ? session.startedAt : session.trainingStartedAt);
   const isStarted = () => trainingStart() != null;
   let askedStart = false;
   const updateTotals = () => {
-    const sec = isStarted() ? Math.floor((Date.now() - trainingStart()) / 1000) : 0;
+    const sec = Math.floor(trainingElapsedMs(session, Date.now()) / 1000);
     stopwatch.textContent = mmss(sec);
     totalTon.textContent = `${formatKg(Math.round(session.entries.reduce((s, e) => s + tonnage(e.sets), 0) * 100) / 100)} kg`;
   };
@@ -174,7 +181,12 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
       h('div', { class: 'cap' }, 'Esci dall\'allenamento'),
       h('p', { class: 'txt' }, 'Lo chiudi adesso o lo continui più tardi?'),
       h('div', { class: 'row2' },
-        h('button', { class: 'btn-line', onclick: () => { m.close(); navigate('#/'); } }, 'Continua più tardi'),
+        h('button', { class: 'btn-line', onclick: async () => {
+          m.close();
+          if (isStarted()) session.pausedAt = Date.now(); // il tempo si ferma e riparte quando riprendi
+          await persist();
+          navigate('#/');
+        } }, 'Continua più tardi'),
         h('button', { class: 'btn-solid', onclick: () => { m.close(); finish(true); } }, 'Chiudi'))));
   };
 
@@ -185,7 +197,8 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
     ringing?.stop();
     releaseAudio();
     session.endedAt = Date.now();
-    session.startedAt = isStarted() ? trainingStart() : session.endedAt; // mai iniziato: durata ignota, il riepilogo non confronta il tempo
+    session.startedAt = session.endedAt - trainingElapsedMs(session, session.endedAt); // durata = tempo effettivo, senza le pause; mai iniziato: 0, il riepilogo non confronta il tempo
+    session.pausedAt = null;
     scheda = { ...scheda, lastTrainedAt: session.date };
     await persist();
     await persistScheda();
