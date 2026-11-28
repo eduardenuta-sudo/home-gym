@@ -77,7 +77,8 @@ export const newSession = (scheda, sessions, today, now) => {
       kgs[i] != null ? { reps: null, kg: kgs[i], kgProposed: true } : { reps: null, kg: null });
     return { exerciseId: item.exerciseId, sets, note: '', restSec: item.restSec, mode: ld?.entry.mode ?? '' }; // modalità: parte da quella dell'ultima volta
   });
-  return { id: `s_${now}`, schedaId: scheda.id, date: today, startedAt: now, endedAt: null, entries };
+  // trainingStartedAt: null finché non si preme "Inizia allenamento" (il cronometro non parte); le bozze vecchie (undefined) contano come già iniziate.
+  return { id: `s_${now}`, schedaId: scheda.id, date: today, startedAt: now, trainingStartedAt: null, endedAt: null, entries };
 };
 
 const withItem = (scheda, exerciseId, fn) => ({

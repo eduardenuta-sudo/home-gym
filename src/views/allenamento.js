@@ -113,8 +113,12 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
   // Cronometro del tempo di allenamento e totale in fondo.
   const stopwatch = h('b', {}, '0:00');
   const totalTon = h('b', {}, '0 kg');
+  // Il tempo conta solo dopo "Inizia allenamento" (le bozze vecchie, senza questo campo, contano dall'avvio).
+  const trainingStart = () => (session.trainingStartedAt === undefined ? session.startedAt : session.trainingStartedAt);
+  const isStarted = () => trainingStart() != null;
+  let askedStart = false;
   const updateTotals = () => {
-    const sec = Math.floor((Date.now() - session.startedAt) / 1000);
+    const sec = isStarted() ? Math.floor((Date.now() - trainingStart()) / 1000) : 0;
     stopwatch.textContent = mmss(sec);
     totalTon.textContent = `${formatKg(Math.round(session.entries.reduce((s, e) => s + tonnage(e.sets), 0) * 100) / 100)} kg`;
   };
@@ -128,13 +132,39 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
       h('div', { class: 'topbar' }, h('button', { class: 'back', onclick: () => navigate('#/') }, icon('chevronLeft'), 'Home')),
       h('div', { class: 'cap tit-scheda' }, scheda.name),
       h('h1', { class: 'tit-data' }, `${DAYS[d.getDay()]} ${formatDate(session.date)}`),
+      isStarted() ? null : h('button', { class: 'btn-solid inizia-top', onclick: startTraining }, 'Inizia allenamento'),
       ...session.entries.map((entry, idx) => (idx === activeIdx ? openCard(entry, idx) : closedRow(entry, idx))),
       h('div', { class: 'stats' },
         h('div', { class: 'stat' }, 'Tempo', stopwatch),
         h('div', { class: 'stat' }, 'Tonnellaggio oggi', totalTon)),
       h('button', { class: 'end', onclick: finish }, 'Termina allenamento'),
+      h('button', { class: 'btn-line scarta', onclick: discard }, 'Scarta allenamento'),
     );
     updateTotals();
+  };
+
+  const startTraining = async () => {
+    if (isStarted()) return;
+    session.trainingStartedAt = Date.now();
+    await persist();
+    render();
+  };
+
+  // Primo dato inserito senza aver premuto "Inizia": si chiede una volta se far partire il tempo.
+  const askStart = async () => {
+    if (isStarted() || askedStart) return;
+    askedStart = true;
+    if (await confirmBox('Inizi l\'allenamento?', 'Il tempo parte da adesso.', 'Inizia', 'btn-solid', 'Non ancora')) startTraining();
+  };
+
+  const discard = async () => {
+    if (!(await confirmBox('Scartare?', 'L\'allenamento di oggi non verrà salvato.', 'Scarta', 'btn-pink'))) return;
+    timer.stop();
+    clearTimer();
+    ringing?.stop();
+    releaseAudio();
+    if (saved) await db.del('sessions', session.id);
+    navigate('#/');
   };
 
   const finish = async () => {
@@ -144,6 +174,7 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
     ringing?.stop();
     releaseAudio();
     session.endedAt = Date.now();
+    session.startedAt = isStarted() ? trainingStart() : session.endedAt; // mai iniziato: durata ignota, il riepilogo non confronta il tempo
     scheda = { ...scheda, lastTrainedAt: session.date };
     await persist();
     await persistScheda();
@@ -227,6 +258,7 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
           if (set.reps != null && set.kgProposed) { set.kgProposed = false; kg.classList.remove('proposed'); }
           persist(); refreshTon();
         });
+        reps.addEventListener('change', () => { if (set.reps != null) askStart(); });
         kg.addEventListener('input', () => {
           set.kg = parseKg(kg.value);
           set.kgProposed = false;

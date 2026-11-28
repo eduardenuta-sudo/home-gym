@@ -356,3 +356,7 @@ button.btn3d .avviso { position: absolute; z-index: 2; right: -7px; top: -11px; 
 ::view-transition-new(root) { animation: pagina-sale .55s cubic-bezier(.22, 1, .36, 1) both; mix-blend-mode: normal; }
 @keyframes pagina-sale { from { opacity: 0; transform: translateY(16px); } }
 .pagina-entra { animation: pagina-sale .55s cubic-bezier(.22, 1, .36, 1); }
+
+/* Inizia allenamento (il tempo parte solo da qui) e Scarta */
+.inizia-top { width: 100%; margin: 4px 0 14px; padding: 16px; font-size: 18px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.scarta { width: 100%; margin: 10px 0 8px; color: var(--pink); border-color: var(--pink); }

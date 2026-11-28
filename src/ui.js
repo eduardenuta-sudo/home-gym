@@ -74,13 +74,13 @@ export const modal = (content, { onClose } = {}) => {
   return { close, sheet };
 };
 
-export const confirmBox = (title, text, okLabel, okClass = 'btn-solid') =>
+export const confirmBox = (title, text, okLabel, okClass = 'btn-solid', cancelLabel = 'Annulla') =>
   new Promise((resolve) => {
     const m = modal(h('div', {},
       h('div', { class: 'cap' }, title),
       h('p', { class: 'txt' }, text),
       h('div', { class: 'row2' },
-        h('button', { class: 'btn-line', onclick: () => { resolve(false); m.close(); } }, 'Annulla'),
+        h('button', { class: 'btn-line', onclick: () => { resolve(false); m.close(); } }, cancelLabel),
         h('button', { class: okClass, onclick: () => { resolve(true); m.close(); } }, okLabel)),
     ), { onClose: () => resolve(false) });
   });
