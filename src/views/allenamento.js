@@ -129,7 +129,7 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
     // Il timer NON si ferma quando si cambia esercizio o si ridisegna: il riposo deve poter suonare.
     const d = new Date(session.date + 'T12:00:00');
     wrap.replaceChildren(
-      h('div', { class: 'topbar' }, h('button', { class: 'back', onclick: () => navigate('#/') }, icon('chevronLeft'), 'Home')),
+      h('div', { class: 'topbar' }, h('button', { class: 'back', onclick: leave }, icon('chevronLeft'), 'Home')),
       h('div', { class: 'cap tit-scheda' }, scheda.name),
       h('h1', { class: 'tit-data' }, `${DAYS[d.getDay()]} ${formatDate(session.date)}`),
       isStarted() ? null : h('button', { class: 'btn-solid inizia-top', onclick: startTraining }, 'Inizia allenamento'),
@@ -137,7 +137,7 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
       h('div', { class: 'stats' },
         h('div', { class: 'stat' }, 'Tempo', stopwatch),
         h('div', { class: 'stat' }, 'Tonnellaggio oggi', totalTon)),
-      h('button', { class: 'end', onclick: finish }, 'Termina allenamento'),
+      h('button', { class: 'end', onclick: () => finish() }, 'Termina allenamento'),
       h('button', { class: 'btn-line scarta', onclick: discard }, 'Scarta allenamento'),
     );
     updateTotals();
@@ -167,8 +167,19 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
     navigate('#/');
   };
 
-  const finish = async () => {
-    if (!(await confirmBox('Terminare?', 'L\'allenamento verrà salvato e chiuso.', 'Termina'))) return;
+  // Tornando alla Home a metà allenamento: si chiede se chiuderlo o continuarlo più tardi (se non c'è niente di salvato, si esce e basta).
+  const leave = () => {
+    if (!saved) { navigate('#/'); return; }
+    const m = modal(h('div', {},
+      h('div', { class: 'cap' }, 'Esci dall\'allenamento'),
+      h('p', { class: 'txt' }, 'Lo chiudi adesso o lo continui più tardi?'),
+      h('div', { class: 'row2' },
+        h('button', { class: 'btn-line', onclick: () => { m.close(); navigate('#/'); } }, 'Continua più tardi'),
+        h('button', { class: 'btn-solid', onclick: () => { m.close(); finish(true); } }, 'Chiudi'))));
+  };
+
+  const finish = async (skipConfirm = false) => {
+    if (!skipConfirm && !(await confirmBox('Terminare?', 'L\'allenamento verrà salvato e chiuso.', 'Termina'))) return;
     timer.stop();
     clearTimer();
     ringing?.stop();
