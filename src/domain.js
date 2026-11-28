@@ -60,7 +60,7 @@ export const lastBoxState = (sessions, schedaId, exerciseId) => {
   return { kind: 'done', date: ld.session.date, sets: ld.entry.sets };
 };
 
-// Pesi proposti per l'allenamento dopo: se Eduard ha previsto almeno un peso,
+// Pesi proposti per l'allenamento dopo: se l'utente ha previsto almeno un peso,
 // le serie con peso previsto prendono quello, le altre copiano i kg usati.
 export const proposedKg = (lastEntry) => {
   const next = lastEntry.nextKg ?? [];
