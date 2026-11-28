@@ -1,4 +1,4 @@
-/* Stile grafico deciso con l'utente (27/11/2026). Colori in :root, regole di colore sotto. */
+/* Stile grafico deciso con Eduard (27/11/2026). Colori in :root, regole di colore sotto. */
 :root {
   --bg1: #16171a; --bg2: #0b0c0e;
   --card: #17181c; --field: #101113;
@@ -21,7 +21,7 @@ body {
   font-family: -apple-system, "SF Pro Display", "Helvetica Neue", system-ui, sans-serif;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   overflow-x: hidden;
-  font-size: 17px; /* testo base a 17px, come da preferenza dell'utente */
+  font-size: 17px; /* testo base a 17px, come da preferenza di Eduard */
 }
 #app { max-width: 520px; margin: 0 auto; padding: 16px 15px 40px; }
 h1 { font-size: 26px; margin: 2px 0 12px; font-weight: 700; letter-spacing: -.01em; }
@@ -192,7 +192,7 @@ textarea.field-line { text-align: left; font-size: 16px; font-weight: 500; color
 .last.collapsed .fold { width: 24px; height: 24px; }
 .last .trow { justify-content: space-between; }
 
-/* ---- Profondità (richiesta dell'utente, 27/11/2026) ----
+/* ---- Profondità (richiesta di Eduard, 27/11/2026) ----
    Riquadri e pulsanti vengono avanti: una faccia più chiara, un filo di luce sopra, un "labbro" scuro pieno
    sotto (si vede anche su fondo nero) e un'ombra sfumata. Campi e quadranti dei dati vanno indietro, incassati. */
 body { background: linear-gradient(170deg, #23252b 0%, #15161a 55%, #1a1b20 100%) fixed; }
@@ -324,11 +324,11 @@ h1.tit-data { font-size: 12px; margin: 6px 0 12px; }
 .hero-titolo { position: absolute; z-index: 2; left: 0; right: 0; top: 0; }   /* la scritta sta sopra la figura */
 .hero-titolo img { display: block; width: 100%; height: auto; }
 .hero-arco { position: absolute; inset: 0; }
-.hero-arco svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 5px rgba(198, 255, 0, .85)) drop-shadow(0 0 16px rgba(198, 255, 0, .55)) drop-shadow(0 4px 10px rgba(0, 0, 0, .7)); }   /* bagliore lime come quello del personaggio */
-.hero-arco text { font-size: 100px; font-weight: 800; letter-spacing: 14px; fill: #c6ff00; font-family: inherit; }
+.hero-arco svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 5px rgba(0, 255, 100, .85)) drop-shadow(0 0 16px rgba(25, 211, 138, .55)) drop-shadow(0 4px 10px rgba(0, 0, 0, .7)); }   /* bagliore lime come quello del personaggio */
+.hero-arco text { font-size: 100px; font-weight: 800; letter-spacing: 14px; fill: url(#verde-titolo); font-family: inherit; }
 /* Scritta in stile "Home Gym": maiuscolo, spaziata, sfumata dal lime al blu. Uguale sulla scritta grande e sui pulsanti. */
 .gymtxt { font-weight: 800; letter-spacing: .12em; text-transform: uppercase; line-height: 1.1; display: inline-block;
-  color: #c6ff00; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, .8)); }
+  color: #00ff57; background: linear-gradient(180deg, #00ff57 0%, #19d38a 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, .8)); }
 /* Pulsanti 3D della Home: bordo spesso di profondità, riflesso in alto, si abbassano quando li premi */
 button.btn3d { position: relative; display: flex; align-items: center; justify-content: center; text-align: center; width: 100%;
   padding: 22px 14px; margin: 0 0 24px; border: 1px solid var(--lime); border-radius: 24px;

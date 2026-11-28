@@ -15,7 +15,7 @@ export const renderHome = async ({ db, navigate }) => {
       h('img', { src: 'img/home-gym-vetri.png', alt: '', width: 1000, height: 300 }),
       // Scritta ad arco sopra la testa: l'arco è lo stesso su cui sono disegnate le schegge.
       h('div', { class: 'hero-arco', role: 'img', 'aria-label': 'Home Gym', html:
-        '<svg viewBox="0 0 1000 300" width="100%" aria-hidden="true"><defs><path id="arco" d="M100 240 Q500 -60 900 240"/></defs>' +
+        '<svg viewBox="0 0 1000 300" width="100%" aria-hidden="true"><defs><linearGradient id="verde-titolo" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="240"><stop offset="0" stop-color="#00ff57"/><stop offset="1" stop-color="#19d38a"/></linearGradient><path id="arco" d="M100 240 Q500 -60 900 240"/></defs>' +
         '<text><textPath href="#arco" startOffset="50%" text-anchor="middle">HOME GYM</textPath></text></svg>' }))));
 
   // Allenamento lasciato aperto: si riprende da dove era rimasto.
