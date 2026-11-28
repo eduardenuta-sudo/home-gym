@@ -1,0 +1,177 @@
+import { h, icon, modal, confirmBox, todayIso, uid } from '../ui.js';
+import { archiveScheda } from '../domain.js';
+import { openHistory } from './storico-popup.js';
+
+const NEW_ITEM = { setCount: 4, restSec: 90, hidden: false };
+
+// Crea una scheda nuova (#/crea) o modifica una esistente (#/modifica/:id).
+export const renderCrea = async ({ db, params, navigate }) => {
+  const [exList, schede, sessions] = await Promise.all([db.getAll('exercises'), db.getAll('schede'), db.getAll('sessions')]);
+  const exById = new Map(exList.map((e) => [e.id, e]));
+  const editing = params.id ? schede.find((s) => s.id === params.id) : null;
+  if (params.id && !editing) return h('p', { class: 'txt' }, 'Scheda non trovata.');
+
+  let name = editing?.name ?? '';
+  let items = editing ? editing.items.map((i) => ({ ...i })) : [];
+  const el = h('div', {});
+
+  const hasHistory = (exerciseId) =>
+    editing && sessions.some((s) => s.schedaId === editing.id && s.entries.some((e) => e.exerciseId === exerciseId));
+
+  const draw = () => {
+    el.replaceChildren(
+      h('div', { class: 'topbar' }, h('button', { class: 'back', onclick: () => navigate('#/') }, icon('chevronLeft'), 'Home')),
+      h('div', { class: 'cap' }, editing ? 'Modifica scheda' : 'Nuova scheda'),
+      h('h1', {}, editing ? name : 'Crea nuove schede'),
+      h('label', { class: 'cap' }, 'Nome della scheda'),
+      h('input', { class: 'input', value: name, placeholder: 'Es. Full body 3, Petto e bicipiti', oninput: (e) => { name = e.target.value; } }),
+      h('h2', {}, 'Esercizi'),
+      ...items.filter((i) => !i.hidden).map((it, idx, vis) => exerciseRow(it, idx, vis.length)),
+      addExerciseBox(),
+      removedBox(),
+      h('div', { class: 'row2' }, h('button', { class: 'btn-solid', onclick: review }, 'Salva scheda')),
+      editing ? h('div', { class: 'row2' }, h('button', { class: 'btn-pink', onclick: finish }, 'Scheda finita (archivia)')) : null,
+      !editing ? existingList() : null,
+    );
+  };
+
+  // Esercizi tolti dalla scheda ma con storico: restano consultabili da qui.
+  const removedBox = () => {
+    if (!editing) return null;
+    const gone = items.filter((i) => i.hidden && hasHistory(i.exerciseId));
+    if (gone.length === 0) return null;
+    return h('div', {}, h('h2', {}, 'Esercizi tolti'),
+      ...gone.map((it) => {
+        const ex = exById.get(it.exerciseId);
+        return h('div', { class: 'list-row' }, h('div', { class: 'nm' }, ex?.name ?? '?'),
+          h('button', { class: 'mini-btn', onclick: () => openHistory({ schedaId: editing.id, exercise: ex ?? { id: it.exerciseId, name: '?' }, sessions }) }, 'Storico'));
+      }));
+  };
+
+  const move = (it, delta) => {
+    const vis = items.filter((i) => !i.hidden);
+    const a = vis.indexOf(it);
+    const b = a + delta;
+    if (b < 0 || b >= vis.length) return;
+    const ia = items.indexOf(vis[a]);
+    const ib = items.indexOf(vis[b]);
+    [items[ia], items[ib]] = [items[ib], items[ia]];
+    draw();
+  };
+
+  const exerciseRow = (it, idx, total) => {
+    const ex = exById.get(it.exerciseId);
+    return h('div', { class: 'list-row' },
+      h('div', { class: 'nm' }, `${idx + 1} · ${ex?.name ?? '?'}`, h('small', {}, ex?.muscleTarget ?? '')),
+      h('button', { class: 'mini-btn', 'aria-label': 'Sposta su', disabled: idx === 0, onclick: () => move(it, -1) }, rotate(icon('chevronDown'), 180)),
+      h('button', { class: 'mini-btn', 'aria-label': 'Sposta giù', disabled: idx === total - 1, onclick: () => move(it, 1) }, icon('chevronDown')),
+      editing ? h('button', { class: 'mini-btn', onclick: () => rename(ex) }, 'Rinomina') : null,
+      h('button', { class: 'mini-btn danger', onclick: () => remove(it) }, 'Togli'));
+  };
+  const rotate = (node, deg) => { node.style.transform = `rotate(${deg}deg)`; return node; };
+
+  const rename = (ex) => {
+    const inp = h('input', { class: 'input', value: ex.name });
+    const m = modal(h('div', {},
+      h('div', { class: 'cap' }, 'Rinomina esercizio'), inp,
+      h('div', { class: 'row2' },
+        h('button', { class: 'btn-line', onclick: () => m.close() }, 'Annulla'),
+        h('button', { class: 'btn-solid', onclick: async () => {
+          const v = inp.value.trim();
+          if (!v) return;
+          ex.name = v; // lo storico resta: l'esercizio è lo stesso, cambia solo il nome
+          await db.put('exercises', ex);
+          m.close(); draw();
+        } }, 'Salva'))));
+  };
+
+  const remove = (it) => {
+    if (hasHistory(it.exerciseId)) it.hidden = true; // nascosto, lo storico resta
+    else items = items.filter((x) => x !== it);
+    draw();
+  };
+
+  const addExerciseBox = () => {
+    const input = h('input', { class: 'input', placeholder: 'Nome dell\'esercizio', 'aria-label': 'Nome dell\'esercizio' });
+    const sug = h('div', { class: 'suggest' });
+    const extra = h('div', {});
+    const norm = (s) => s.trim().toLowerCase();
+    const inList = (id) => items.some((i) => i.exerciseId === id && !i.hidden);
+
+    const refresh = () => {
+      const q = norm(input.value);
+      sug.replaceChildren(...exList
+        .filter((e) => q && norm(e.name).includes(q) && !inList(e.id))
+        .slice(0, 6)
+        .map((e) => h('button', { onclick: () => add(e) }, e.name)));
+      const known = exList.find((e) => norm(e.name) === q);
+      extra.replaceChildren();
+      if (q && !known) {
+        extra.append(
+          h('p', { class: 'txt mute' }, 'Esercizio nuovo: che muscolo lavora?'),
+          h('input', { class: 'input', id: 'target', placeholder: 'Muscolo target (es. Deltoide laterale)' }),
+          h('div', { style: 'height:8px' }),
+          h('input', { class: 'input', id: 'syn', placeholder: 'Sinergici, separati da virgola (facoltativo)' }));
+      }
+    };
+    input.addEventListener('input', refresh);
+
+    const add = async (ex) => {
+      const existing = items.find((i) => i.exerciseId === ex.id);
+      if (existing) existing.hidden = false;
+      else items.push({ exerciseId: ex.id, order: items.length + 1, ...NEW_ITEM });
+      draw();
+    };
+
+    const addBtn = h('button', { class: 'add', onclick: async () => {
+      const v = input.value.trim();
+      if (!v) return;
+      let ex = exList.find((e) => norm(e.name) === norm(v));
+      if (!ex) {
+        const target = extra.querySelector('#target')?.value.trim();
+        if (!target) { extra.querySelector('#target')?.focus(); return; }
+        const syn = (extra.querySelector('#syn')?.value ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+        ex = { id: uid('ex'), name: v, muscleTarget: target, synergists: syn };
+        await db.put('exercises', ex);
+        exList.push(ex); exById.set(ex.id, ex);
+      }
+      add(ex);
+    } }, '＋ aggiungi esercizio');
+    return h('div', {}, input, sug, extra, h('div', { style: 'height:8px' }), addBtn);
+  };
+
+  const review = async () => {
+    const vis = items.filter((i) => !i.hidden);
+    if (!name.trim()) return alertBox('Dai un nome alla scheda.');
+    if (vis.length === 0) return alertBox('Aggiungi almeno un esercizio.');
+    const ok = await confirmBox(
+      editing ? 'Salvare le modifiche?' : 'Salvare la scheda?',
+      `${name.trim()}: ${vis.map((i) => exById.get(i.exerciseId)?.name).join(' · ')}`, 'Salva');
+    if (!ok) return;
+    const ordered = items.map((i, k) => ({ ...i, order: k + 1 }));
+    const scheda = editing
+      ? { ...editing, name: name.trim(), items: ordered }
+      : { id: uid('sc'), name: name.trim(), createdAt: todayIso(), status: 'active', lastTrainedAt: null, pauses: [], items: ordered };
+    await db.put('schede', scheda);
+    navigate('#/inizia');
+  };
+
+  const finish = async () => {
+    if (!(await confirmBox('Scheda finita?', 'La scheda va in archivio con il suo storico: potrai rifarla quando vuoi.', 'Archivia', 'btn-pink'))) return;
+    await db.put('schede', archiveScheda({ ...editing, name: name.trim() || editing.name, items }, todayIso()));
+    navigate('#/archivio');
+  };
+
+  const alertBox = (text) => { const m = modal(h('div', {}, h('p', { class: 'txt' }, text), h('div', { class: 'row2' }, h('button', { class: 'btn-solid', onclick: () => m.close() }, 'OK')))); };
+
+  const existingList = () => {
+    const active = schede.filter((s) => s.status === 'active');
+    if (!active.length) return null;
+    return h('div', {}, h('h2', {}, 'Modifica una scheda esistente'),
+      ...active.map((s) => h('div', { class: 'list-row' }, h('div', { class: 'nm' }, s.name),
+        h('button', { class: 'mini-btn', onclick: () => navigate(`#/modifica/${encodeURIComponent(s.id)}`) }, 'Modifica'))));
+  };
+
+  draw();
+  return el;
+};

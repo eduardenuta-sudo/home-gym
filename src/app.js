@@ -1,0 +1,96 @@
+import { openDb } from './db.js';
+import { renderHome } from './views/home.js';
+import { renderInizia } from './views/inizia.js';
+import { renderAllenamento } from './views/allenamento.js';
+import { renderCrea } from './views/crea.js';
+import { renderArchivio } from './views/archivio.js';
+import { renderBackup } from './views/backup.js';
+import { h } from './ui.js';
+
+const routes = [
+  [/^#\/inizia$/, renderInizia],
+  [/^#\/allenamento\/(.+)$/, renderAllenamento, ['id']],
+  [/^#\/riprendi\/(.+)$/, renderAllenamento, ['id'], { resume: true }],
+  [/^#\/crea$/, renderCrea],
+  [/^#\/modifica\/(.+)$/, renderCrea, ['id']],
+  [/^#\/archivio$/, renderArchivio],
+  [/^#\/backup$/, renderBackup],
+];
+
+export const navigate = (hash) => { location.hash = hash; };
+
+let current = null;
+
+// Se qualcosa si rompe, lo si vede a schermo invece di restare muti.
+const showError = (root, err) => {
+  root.replaceChildren(
+    h('div', { class: 'cap' }, 'Qualcosa non va'),
+    h('p', { class: 'txt' }, 'Si è verificato un errore. Se continua, mandami questa scritta:'),
+    h('p', { class: 'txt', style: 'color:var(--yellow);word-break:break-word' }, String(err?.stack ?? err).slice(0, 400)),
+    h('div', { class: 'row2' },
+      h('button', { class: 'btn-line', onclick: () => { location.hash = '#/'; location.reload(); } }, 'Ricarica'),
+      h('button', { class: 'btn-solid', onclick: () => { location.hash = '#/'; } }, 'Home')));
+};
+
+const start = async () => {
+  const root = document.getElementById('app');
+  let db;
+  try {
+    db = await openDb();
+  } catch {
+    root.replaceChildren(h('p', { class: 'txt' }, 'Impossibile aprire il database del telefono. Prova a chiudere e riaprire l\'app.'));
+    return;
+  }
+  window.__db = db; // utile per verifiche e per l'importazione
+
+  // All'apertura dell'app, se c'è un allenamento lasciato aperto da poco, si riparte da lì
+  // (senza passare dalla home). Il pulsante "Home" resta sempre disponibile.
+  if (!location.hash || location.hash === '#/') {
+    const RECENT_MS = 12 * 3600 * 1000;
+    const drafts = (await db.getAll('sessions')).filter((s) => s.endedAt == null && Date.now() - (s.updatedAt ?? s.startedAt) < RECENT_MS);
+    drafts.sort((x, y) => (y.updatedAt ?? y.startedAt) - (x.updatedAt ?? x.startedAt));
+    // replaceState: non scatta "hashchange", così la schermata si disegna una volta sola.
+    if (drafts[0]) history.replaceState(null, '', `#/riprendi/${encodeURIComponent(drafts[0].schedaId)}`);
+  }
+
+  // Archiviazione persistente: evita che Safari svuoti i dati di un sito non usato.
+  navigator.storage?.persist?.().catch(() => {});
+
+  const render = async () => {
+    current?.destroy?.();
+    current = null;
+    document.querySelectorAll('.overlay, .toast').forEach((e) => e.remove());
+    const hash = location.hash || '#/';
+    let view = renderHome;
+    let params = {};
+    for (const [re, fn, names = [], extra = {}] of routes) {
+      const m = hash.match(re);
+      if (m) { view = fn; names.forEach((n, i) => { params[n] = decodeURIComponent(m[i + 1]); }); Object.assign(params, extra); break; }
+    }
+    try {
+      const out = await view({ db, params, navigate });
+      current = out?.el ? out : { el: out };
+      const swap = () => { root.replaceChildren(current.el); window.scrollTo(0, 0); };
+      // Cambio di schermata morbido: la nuova entra sfumando sopra la vecchia (View Transitions, iOS 18+), senza scatti.
+      // Dove non c'è, la nuova schermata entra comunque con la sua animazione.
+      if (document.startViewTransition && root.firstChild && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        await document.startViewTransition(swap).updateCallbackDone.catch(() => {});
+      } else {
+        swap();
+        current.el.classList?.add('pagina-entra');
+      }
+    } catch (err) {
+      showError(root, err);
+    }
+  };
+
+  window.addEventListener('unhandledrejection', (e) => showError(root, e.reason));
+  window.addEventListener('hashchange', render);
+  await render();
+
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+};
+
+start();
