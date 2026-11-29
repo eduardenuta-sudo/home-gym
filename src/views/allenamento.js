@@ -150,7 +150,7 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
       h('div', { class: 'stats' },
         h('div', { class: 'stat' }, 'Tempo', stopwatch),
         h('div', { class: 'stat' }, 'Tonnellaggio oggi', totalTon)),
-      h('button', { class: 'end', onclick: () => finish() }, 'Termina allenamento'),
+      h('button', { class: 'end', onclick: endOrPause }, 'Termina / pausa allenamento'),
       h('button', { class: 'btn-line scarta', onclick: discard }, 'Scarta allenamento'),
     );
     updateTotals();
@@ -187,13 +187,25 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
       h('div', { class: 'cap' }, 'Esci dall\'allenamento'),
       h('p', { class: 'txt' }, 'Lo chiudi adesso o lo continui più tardi?'),
       h('div', { class: 'row2' },
-        h('button', { class: 'btn-line', onclick: async () => {
-          m.close();
-          if (isStarted()) session.pausedAt = Date.now(); // il tempo si ferma e riparte quando riprendi
-          await persist();
-          navigate('#/');
-        } }, 'Continua più tardi'),
+        h('button', { class: 'btn-line', onclick: () => { m.close(); pause(); } }, 'Continua più tardi'),
         h('button', { class: 'btn-solid', onclick: () => { m.close(); finish(true); } }, 'Chiudi'))));
+  };
+
+  const pause = async () => {
+    if (isStarted()) session.pausedAt = Date.now(); // il tempo si ferma e riparte quando riprendi
+    await persist();
+    navigate('#/');
+  };
+
+  // Pulsante in fondo: scheda completa → si termina (con conferma); scheda incompleta → si sceglie tra pausa e fine.
+  const endOrPause = () => {
+    if (session.entries.every(isEntryDone)) { finish(); return; }
+    const m = modal(h('div', {},
+      h('div', { class: 'cap' }, 'Scheda non completa'),
+      h('p', { class: 'txt' }, 'Non hai compilato tutta la scheda. Metti l\'allenamento in pausa o lo termini così com\'è?'),
+      h('div', { class: 'row2' },
+        h('button', { class: 'btn-line', onclick: () => { m.close(); pause(); } }, 'Metti in pausa'),
+        h('button', { class: 'btn-solid', onclick: () => { m.close(); finish(true); } }, 'Termina così'))));
   };
 
   const finish = async (skipConfirm = false) => {
