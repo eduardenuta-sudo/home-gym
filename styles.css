@@ -353,10 +353,71 @@ button.btn3d .avviso { position: absolute; z-index: 2; right: -7px; top: -11px; 
 
 /* Cambio di schermata: la vecchia resta ferma, la nuova sale sfumando in modo dolce */
 ::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
-::view-transition-new(root) { animation: pagina-sale .55s cubic-bezier(.22, 1, .36, 1) both; mix-blend-mode: normal; }
+::view-transition-new(root) { animation: pagina-dissolve .55s cubic-bezier(.22, 1, .36, 1) both; mix-blend-mode: normal; }
 @keyframes pagina-sale { from { opacity: 0; transform: translateY(16px); } }
 .pagina-entra { animation: pagina-sale .55s cubic-bezier(.22, 1, .36, 1); }
 
 /* Inizia allenamento (il tempo parte solo da qui) e Scarta */
 .inizia-top { width: 100%; margin: 4px 0 14px; padding: 16px; font-size: 18px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
 .scarta { width: 100%; margin: 10px 0 8px; color: var(--pink); border-color: var(--pink); }
+
+/* Animazione di apertura della Home (src/intro.js): la sagoma, grande, sbatte contro una lastra di vetro verde e la rompe */
+.hero-sag { display: none; }
+.intro { --zoom-intro: 7; }   /* zoom di partenza: il petto riempie lo schermo (si parte dal nero) */
+.intro .hero-sag { display: block; position: absolute; left: 0; top: 0; width: 100%; height: auto; transform: translateY(46px) scale(var(--zoom-intro)); transform-origin: 50% 42%; }
+.intro .hero-fig, .intro .hero-titolo, .intro .btn3d { opacity: 0; }
+@keyframes intro-sagoma { from { transform: translateY(46px) scale(var(--zoom-intro)); } to { transform: translateY(46px) scale(1); } }
+@keyframes intro-accende { 0% { opacity: 0; filter: brightness(2.2); } 100% { opacity: 1; filter: none; } }
+@keyframes intro-titolo { from { opacity: 0; transform: translateY(-14px) scale(.94); } to { opacity: 1; transform: none; } }
+@keyframes intro-su { from { opacity: 0; transform: translateY(34px); } to { opacity: 1; transform: none; } }
+@keyframes intro-scossa { 0%, 100% { transform: none; } 20% { transform: translate(-5px, 4px); } 40% { transform: translate(4px, -4px); } 60% { transform: translate(-3px, 2px); } 80% { transform: translate(2px, -1px); } }
+.intro.go .hero-sag { animation: intro-sagoma .79s cubic-bezier(.55, 0, 1, .45) both; }
+.intro.go .hero-fig { animation: intro-accende .375s ease-out .79s both; }   /* all'urto compaiono contorno luminoso e schegge */
+.intro.go .hero-titolo { animation: intro-titolo .67s cubic-bezier(.16, 1, .3, 1) .96s both; }
+.intro.go .btn3d { animation: intro-su .67s cubic-bezier(.16, 1, .3, 1) 1.21s both; }
+.intro.go .home-big + .home-big { animation-delay: 1.31s; }
+.intro.go .home-small .btn3d { animation-delay: 1.41s; }
+.intro.scossa .hero { animation: intro-scossa .29s linear; }   /* la scossa è sulla figura, non sulla pagina: sulla pagina farebbe ripartire l'entrata (pagina-entra) alla fine */
+.intro-vetro { position: fixed; left: 0; top: 0; pointer-events: none; }
+
+/* Pagina "Inizia allenamento": stessa grafica della Home, con la propria immagine */
+.hero-inizia { text-align: center; margin: -4px 0 6px; position: relative; z-index: 0; }
+.hero-inizia img { display: block; width: 74%; height: auto; margin: 0 auto; }
+.inizia-tit { text-align: center; margin: -6px 0 22px; position: relative; z-index: 1; }
+.inizia-tit .gymtxt { font-size: 22px; }
+button.scheda3d { flex-direction: column; gap: 6px; }
+button.scheda3d .s { position: relative; z-index: 1; font-size: 13px; color: var(--yellow); letter-spacing: .02em; }
+.home-cielo ~ .topbar, .home-cielo ~ .txt { position: relative; z-index: 1; }   /* sopra lo strato dei frammenti di vetro */
+
+/* Schermata dell'allenamento: stessi colori della Home (verde delle immagini e dei vetri, sfondo più scuro) */
+body.verde { --lime: #10e47a; --lime-soft: rgba(16, 228, 122, .6); }
+body.verde .home-cielo ~ div:not(.intro-vetro) { position: relative; z-index: 1; }   /* il contenuto sta sopra ai frammenti di vetro */
+/* Schermata dell'allenamento: il corpo delle schede è un vetro opacizzato, sotto si intravedono i frammenti */
+body.verde .card, body.verde .done-row {
+  background: linear-gradient(180deg, rgba(58, 60, 68, .42) 0%, rgba(26, 27, 32, .36) 100%);
+  -webkit-backdrop-filter: blur(5px) saturate(1.3); backdrop-filter: blur(5px) saturate(1.3);
+}
+
+/* Toccando la testata verde la scheda aperta si chiude */
+.card > .hd { cursor: pointer; transition: filter .28s cubic-bezier(.16, 1, .3, 1); }
+.card > .hd:active { filter: brightness(.85); transition-duration: .06s; }
+.inizia-top { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.inizia-top .it-s { font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: none; opacity: .78; }
+
+/* Cambio di schermata: la nuova entra solo sfumando, senza spostarsi: uno spostamento farebbe scorrere anche il cielo e i vetri (scatti sul fondo) */
+@keyframes pagina-dissolve { from { opacity: 0; } }
+.pagina-entra:has(> .home-cielo) { animation-name: pagina-dissolve; }   /* senza spostamento: uno spostamento farebbe scorrere anche il fondo fisso */
+
+/* Pulsanti 3D: ombra sfumata, senza il bordo netto di profondità */
+button.btn3d { box-shadow: 0 16px 24px -4px rgba(0, 0, 0, .75), 0 6px 10px rgba(0, 0, 0, .55), inset 0 2px 0 rgba(255, 255, 255, .3), inset 0 -4px 0 rgba(0, 0, 0, .4); }
+button.btn3d:active, button.btn3d.premuto { box-shadow: 0 3px 8px rgba(0, 0, 0, .65), inset 0 2px 0 rgba(255, 255, 255, .2), inset 0 -4px 0 rgba(0, 0, 0, .4); }
+
+/* Frammenti di vetro che compaiono entrando in una schermata: dissolvenza leggera, nessuno scatto */
+@keyframes vetri-in { from { opacity: 0; } }
+.intro-vetro.vetri-in { animation: vetri-in .9s ease-out both; }
+
+/* Pulsante piccolo sotto ogni scheda nella schermata Inizia */
+.arch-btn { position: relative; z-index: 1; display: block; margin: 0 auto 40px; color: #19d38a; border-color: rgba(25, 211, 138, .55); background: rgba(10, 12, 14, .55); }
+
+/* La scheda col suo pulsante archivio forma un gruppo: spazio stretto dentro, largo tra i gruppi */
+button.scheda3d:has(+ .arch-btn) { margin-bottom: 12px; }

@@ -9,6 +9,7 @@ import { createRing } from '../ring.js';
 import { wheel } from '../wheel.js';
 import { enableKeepAwake, disableKeepAwake } from '../keep-awake.js';
 import { openHistory } from './storico-popup.js';
+import { ripristinaVetri } from '../intro.js';
 
 const DAYS = ['Domenica', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'];
 const MIN_REST = 10;
@@ -20,7 +21,12 @@ export const renderAllenamento = async ({ db, params, navigate }) => {
   const exById = new Map(exList.map((e) => [e.id, e]));
   const root = h('div', {});
   const cleanup = [];
-  const destroy = () => { cleanup.forEach((f) => f()); disableKeepAwake(); };
+  // Stessa grafica della Home: cielo scuro con le stelle e i frammenti di vetro dietro, bordi nel verde delle immagini.
+  const outer = h('div', {}, h('div', { class: 'home-cielo' }));
+  ripristinaVetri(outer);
+  outer.append(root);
+  document.body.classList.add('verde');
+  const destroy = () => { cleanup.forEach((f) => f()); disableKeepAwake(); document.body.classList.remove('verde'); };
 
   const draft = allSessions.find((s) => s.schedaId === scheda0.id && s.endedAt == null);
   const closed = allSessions.filter((s) => s.endedAt != null);
@@ -49,7 +55,7 @@ export const renderAllenamento = async ({ db, params, navigate }) => {
   } else {
     begin(newSession(scheda0, closed, todayIso(), Date.now()), true);
   }
-  return { el: root, destroy };
+  return { el: outer, destroy };
 };
 
 const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessions, navigate, cleanup }) => {
@@ -139,7 +145,7 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
       h('div', { class: 'topbar' }, h('button', { class: 'back', onclick: leave }, icon('chevronLeft'), 'Home')),
       h('div', { class: 'cap tit-scheda' }, scheda.name),
       h('h1', { class: 'tit-data' }, `${DAYS[d.getDay()]} ${formatDate(session.date)}`),
-      isStarted() ? null : h('button', { class: 'btn-solid inizia-top', onclick: startTraining }, 'Inizia allenamento'),
+      isStarted() ? null : h('button', { class: 'btn-solid inizia-top', onclick: startTraining }, h('span', { class: 'it-t' }, 'Inizia allenamento'), h('span', { class: 'it-s' }, 'Start timer allenamento')),
       ...session.entries.map((entry, idx) => (idx === activeIdx ? openCard(entry, idx) : closedRow(entry, idx))),
       h('div', { class: 'stats' },
         h('div', { class: 'stat' }, 'Tempo', stopwatch),
@@ -438,7 +444,7 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
     });
 
     const card = h('div', { class: 'card' },
-      h('div', { class: 'hd' }, h('span', {}, `${idx + 1} · ${ex.name}`), h('small', {}, (ex.muscleTarget || '').split('(')[0].trim().toUpperCase())),
+      h('div', { class: 'hd', role: 'button', tabindex: '0', 'aria-expanded': 'true', 'aria-label': 'Chiudi l\'esercizio', onclick: () => { activeIdx = -1; if (saved) persist(); render(); } }, h('span', {}, `${idx + 1} · ${ex.name}`), h('small', {}, (ex.muscleTarget || '').split('(')[0].trim().toUpperCase())),
       h('div', { class: 'bd' },
         h('button', { class: 'modo-btn', 'aria-label': 'Scegli la modalità dell\'esercizio', onclick: () => chooseMode(entry, ex) },
           h('span', { class: 'ml' }, 'MODALITÀ'), h('b', {}, entry.mode || 'scegli'), icon('chevronDown')),

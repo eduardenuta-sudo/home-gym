@@ -1,20 +1,34 @@
-import { h, icon } from '../ui.js';
-import { formatDate, lastSession } from '../domain.js';
+import { h, icon, confirmBox, todayIso } from '../ui.js';
+import { formatDate, lastSession, archiveScheda } from '../domain.js';
+import { ripristinaVetri } from '../intro.js';
 
 export const renderInizia = async ({ db, navigate }) => {
   const [schede, sessions] = await Promise.all([db.getAll('schede'), db.getAll('sessions')]);
   const active = schede.filter((s) => s.status === 'active').sort((a, b) => a.name.localeCompare(b.name, 'it', { numeric: true }));
-  const el = h('div', {},
+  // Stessa grafica della Home: cielo con le stelle, immagine con contorno verde, pulsanti 3D.
+  const el = h('div', {}, h('div', { class: 'home-cielo' }));
+  ripristinaVetri(el);   // i frammenti di vetro sparsi dietro, come nella Home
+  el.append(
     h('div', { class: 'topbar' }, h('button', { class: 'back', onclick: () => navigate('#/') }, icon('chevronLeft'), 'Home')),
-    h('h1', {}, 'Quale scheda?'));
+    h('div', { class: 'hero-inizia' }, h('img', { src: 'img/inizia-gym.png', alt: '', width: 708, height: 760 })),
+    h('div', { class: 'inizia-tit' }, h('span', { class: 'gymtxt' }, 'Quale scheda?')));
   if (active.length === 0) {
     el.append(h('p', { class: 'txt mute' }, 'Non hai schede attive. Creane una dalla home, oppure riattivala dall\'archivio.'));
   }
   for (const s of active) {
     const last = lastSession(sessions, s.id);
-    el.append(h('button', { class: 'scheda-btn', onclick: () => navigate(`#/allenamento/${encodeURIComponent(s.id)}`) },
-      h('span', { class: 't' }, s.name),
-      h('span', { class: 's' }, last ? `Ultimo allenamento: ${formatDate(last.date)}` : 'Mai allenata')));
+    const b = h('button', { class: 'btn3d scheda3d' },
+      h('span', { class: 'gymtxt' }, s.name),
+      h('span', { class: 's' }, last ? `Ultimo allenamento: ${formatDate(last.date)}` : 'Mai allenata'));
+    // Il pulsante si abbassa e solo dopo si cambia schermata, come nella Home.
+    b.addEventListener('click', () => { b.classList.add('premuto'); setTimeout(() => navigate(`#/allenamento/${encodeURIComponent(s.id)}`), 260); });
+    const arch = h('button', { class: 'mini-btn arch-btn', onclick: async () => {
+      if (!(await confirmBox('Sposta in archivio?', `«${s.name}» va in archivio con il suo storico: potrai riattivarla quando vuoi.`, 'Sposta in archivio', 'btn-pink'))) return;
+      await db.put('schede', archiveScheda(s, todayIso()));
+      b.remove(); arch.remove();   // stessa pagina: l'indirizzo non cambia, quindi tolgo io la scheda dall'elenco
+    } }, 'Sposta in archivio');
+    el.append(b, arch);
   }
+  await Promise.all([...el.querySelectorAll('img')].map((i) => i.decode().catch(() => {})));
   return el;
 };
