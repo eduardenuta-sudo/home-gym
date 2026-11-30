@@ -1,4 +1,4 @@
-/* Stile grafico deciso con Eduard (27/11/2026). Colori in :root, regole di colore sotto. */
+/* Stile grafico (27/11/2026). Colori in :root, regole di colore sotto. */
 :root {
   --bg1: #16171a; --bg2: #0b0c0e;
   --card: #17181c; --field: #101113;
@@ -21,7 +21,7 @@ body {
   font-family: -apple-system, "SF Pro Display", "Helvetica Neue", system-ui, sans-serif;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   overflow-x: hidden;
-  font-size: 17px; /* testo base a 17px, come da preferenza di Eduard */
+  font-size: 17px; /* testo base a 17px, come da preferenza */
 }
 #app { max-width: 520px; margin: 0 auto; padding: 16px 15px 40px; }
 h1 { font-size: 26px; margin: 2px 0 12px; font-weight: 700; letter-spacing: -.01em; }
@@ -68,20 +68,24 @@ input, textarea { font: inherit; color: inherit; }
 .lnote { text-align: justify; hyphens: auto; margin-top: 10px; border: var(--hair) solid var(--lime-soft); border-radius: 12px; padding: 8px 10px; font-size: 14px; color: var(--yellow); line-height: 1.35; white-space: pre-wrap; }
 .lnote .nl { display: block; font-size: 10px; letter-spacing: .12em; font-weight: 700; margin-bottom: 2px; }
 .warn { color: var(--yellow); font-size: 13px; margin-bottom: 8px; }
-.btn-use { width: 100%; margin-top: 10px; background: none; border: var(--line1) solid var(--green); color: var(--green); border-radius: 12px; padding: 10px; font-size: 13px; font-weight: 600; }
 
 /* Serie */
 .set { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; position: relative; }
-.set .n { width: 18px; color: var(--mute); font-size: 14px; font-weight: 700; flex: none; }
+.set .n { width: 34px; text-align: center; color: var(--mute); font-size: 14px; font-weight: 700; flex: none; }
 .f { flex: 1; position: relative; min-width: 0; }
 .f input { width: 100%; background: var(--field); border: var(--hair) solid var(--lime-soft); border-radius: 14px; text-align: center; height: 56px; font-size: 30px; font-weight: 700; color: var(--green); padding: 0 34px 0 8px; outline: none; }
 .f input::placeholder { color: var(--green); font-size: 15px; font-weight: 600; opacity: 1; }
 .f input:focus { border-color: var(--lime); box-shadow: 0 0 0 1px var(--lime); }
 .f input:focus::placeholder { color: transparent; } /* con la tastiera aperta la scritta reps/kg sparisce */
-.f input.proposed { opacity: .55; }
+.f input.proposed { color: rgba(180, 186, 196, .38); opacity: 1; }   /* valori proposti: grigi finché non si spunta la riga */
+.f:has(input.proposed) small { color: rgba(180, 186, 196, .38); }
+.set .f input { font-size: 26px; padding: 0 28px 0 6px; }   /* due freccette per riga: i campi sono più stretti */
+/* Cerchio con il numero della serie: spuntandolo la riga è fatta */
+.tick { width: 34px; height: 34px; flex: none; border-radius: 50%; padding: 0; display: flex; align-items: center; justify-content: center; background: none; border: var(--line1) solid var(--lime-soft); color: var(--mute); font-size: 15px; font-weight: 700; }
+.tick.on { background: linear-gradient(135deg, var(--green) 0%, var(--teal) 100%); border-color: transparent; color: var(--ink); }
 .f small { position: absolute; right: 11px; bottom: 13px; font-size: 13px; font-weight: 600; color: var(--green); pointer-events: none; }
 .f input:placeholder-shown ~ small { display: none; }
-.nx { width: 42px; height: 32px; flex: none; display: flex; align-items: center; justify-content: center; border: var(--hair) solid var(--lime-soft); border-radius: 9px; background: none; color: var(--lime); padding: 0; }
+.nx { width: 36px; height: 32px; flex: none; display: flex; align-items: center; justify-content: center; border: var(--hair) solid var(--lime-soft); border-radius: 9px; background: none; color: var(--lime); padding: 0; }
 .nx.on { background: rgba(255, 190, 26, .12); border-width: var(--line1); color: var(--yellow); font-size: 14px; font-weight: 800; letter-spacing: -.02em; }
 .set-wrap { overflow: hidden; margin-bottom: 8px; border-radius: 14px; }
 .set-wrap .set { margin: 0; transition: transform .18s; touch-action: pan-y; }
@@ -90,7 +94,7 @@ input, textarea { font: inherit; color: inherit; }
 .set-wrap { position: relative; }
 .set-wrap:not(.open) .del { visibility: hidden; }
 .add { flex: 1; border: var(--line1) dashed var(--lime); color: var(--green); background: none; border-radius: 14px; height: 50px; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; }
-.add-pad { width: 32px; flex: none; }
+.add-pad { width: 36px; flex: none; }
 .note-box { margin-top: 14px; }
 .add-solo { width: 100%; }
 .today-note { margin: 0; padding: 8px 10px 10px; border: var(--hair) solid var(--lime-soft); border-radius: 12px; color: var(--white); font-size: 15px; }
@@ -192,7 +196,7 @@ textarea.field-line { text-align: left; font-size: 16px; font-weight: 500; color
 .last.collapsed .fold { width: 24px; height: 24px; }
 .last .trow { justify-content: space-between; }
 
-/* ---- Profondità (richiesta di Eduard, 27/11/2026) ----
+/* ---- Profondità (27/11/2026) ----
    Riquadri e pulsanti vengono avanti: una faccia più chiara, un filo di luce sopra, un "labbro" scuro pieno
    sotto (si vede anche su fondo nero) e un'ombra sfumata. Campi e quadranti dei dati vanno indietro, incassati. */
 body { background: linear-gradient(170deg, #23252b 0%, #15161a 55%, #1a1b20 100%) fixed; }
@@ -243,10 +247,19 @@ html { background: #15161a; }
 .v-same { background: linear-gradient(100deg, #ffd24a, var(--yellow)); color: #2a1d00; }
 .v-none { background: var(--face); color: var(--text); border: var(--hair) solid var(--lime-soft); }
 .sum-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
-.sum-stat { display: flex; flex-direction: column; background: var(--well); box-shadow: var(--sunk); border: var(--hair) solid var(--lime-soft); border-radius: 14px; padding: 10px 14px; }
-.sum-stat .sl { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--mute); font-weight: 700; }
-.sum-stat b { font-size: 30px; color: var(--green); line-height: 1.15; }
-.sum-stat .sd { font-size: 13px; color: var(--yellow); }
+.sum-row { display: grid; grid-template-columns: 1fr 66px 118px; align-items: center; column-gap: 10px; background: var(--well); box-shadow: var(--sunk); border: var(--hair) solid var(--lime-soft); border-radius: 14px; padding: 12px 14px; }
+.sum-row .sl { display: block; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--mute); font-weight: 700; }
+.sum-row b { display: block; font-size: 26px; color: var(--white); line-height: 1.15; white-space: nowrap; }
+.sr-mid { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.sp-pct { font-size: 14px; font-weight: 800; line-height: 1.1; white-space: nowrap; }
+.sp-arrow svg { display: block; }
+.sp-arrow path { fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.sr-mid.up { color: var(--green); } .sr-mid.down { color: #ff4d57; } .sr-mid.zero { color: var(--mute); }
+.sr-r { display: flex; flex-direction: column; gap: 7px; align-items: flex-end; text-align: right; }
+.sr-d .dv { display: block; font-size: 16px; font-weight: 800; line-height: 1.1; white-space: nowrap; }
+.sr-d .dc { display: block; font-size: 11px; color: var(--mute); white-space: nowrap; }
+.dv.up { color: var(--green); } .dv.down { color: #ff4d57; } .dv.zero { color: var(--white); }
+.sum-extra { grid-column: 1 / -1; margin: 10px 0 0; padding-top: 9px; border-top: var(--hair) solid var(--lime-soft); font-size: 13px; color: var(--mute); line-height: 1.4; }
 .sum-note { font-size: 14px; color: var(--mute); line-height: 1.45; margin: 12px 2px 0; }
 
 /* Timer: parte toccando il tempo grande */
@@ -396,6 +409,12 @@ body.verde .home-cielo ~ div:not(.intro-vetro) { position: relative; z-index: 1;
 body.verde .card, body.verde .done-row {
   background: linear-gradient(180deg, rgba(58, 60, 68, .42) 0%, rgba(26, 27, 32, .36) 100%);
   -webkit-backdrop-filter: blur(5px) saturate(1.3); backdrop-filter: blur(5px) saturate(1.3);
+}
+
+/* Esercizio fatto: resta la barra verde (la regola del vetro qui sopra la copriva e lasciava il testo scuro su fondo scuro) */
+body.verde .done-row.fatto {
+  background: linear-gradient(100deg, var(--green) 0%, var(--teal) 100%);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 
 /* Toccando la testata verde la scheda aperta si chiude */

@@ -27,9 +27,6 @@ export const isEntryDone = (entry) => entry.sets.some(isSetDone);
 export const tonnage = (sets) =>
   Math.round(sets.reduce((sum, s) => (isSetDone(s) ? sum + s.reps * effectiveKg(s) : sum), 0) * 100) / 100;
 
-// Pesi da copiare da un allenamento precedente: solo i kg, mai le reps.
-export const kgToCopy = (sets) => sets.map((s) => (isSetDone(s) ? effectiveKg(s) : null));
-
 export const formatKg = (n) => String(n).replace('.', ',');
 
 const closedSessions = (sessions, schedaId) =>
@@ -38,6 +35,8 @@ const closedSessions = (sessions, schedaId) =>
     .sort((a, b) => (a.date === b.date ? b.startedAt - a.startedAt : a.date < b.date ? 1 : -1));
 
 export const lastSession = (sessions, schedaId) => closedSessions(sessions, schedaId)[0] ?? null;
+// Ultimo allenamento chiuso dall'utente (non dalla chiusura automatica per inattività).
+export const lastCompleteSession = (sessions, schedaId) => closedSessions(sessions, schedaId).find((s) => !s.autoClosed) ?? null;
 
 export const lastDone = (sessions, schedaId, exerciseId) => {
   for (const session of closedSessions(sessions, schedaId)) {
@@ -60,12 +59,12 @@ export const lastBoxState = (sessions, schedaId, exerciseId) => {
   return { kind: 'done', date: ld.session.date, sets: ld.entry.sets };
 };
 
-// Pesi proposti per l'allenamento dopo: se l'utente ha previsto almeno un peso,
-// le serie con peso previsto prendono quello, le altre copiano i kg usati.
-export const proposedKg = (lastEntry) => {
-  const next = lastEntry.nextKg ?? [];
-  const hasPlan = next.some((v) => v != null);
-  return lastEntry.sets.map((s, i) => (hasPlan ? (next[i] ?? s.kg ?? null) : null));
+// Valori proposti (in grigio) per la serie i di un esercizio: quelli previsti con le freccette (reps e kg) nell'ultima
+// volta in cui l'ha fatto; dove non ha previsto niente, quelli dell'ultima volta.
+export const proposedSet = (lastEntry, i) => {
+  const s = lastEntry.sets[i];
+  const done = s != null && isSetDone(s);
+  return { pReps: lastEntry.nextReps?.[i] ?? (done ? s.reps : null), pKg: lastEntry.nextKg?.[i] ?? (done ? s.kg : null) };
 };
 
 // Tempo di allenamento in ms: conta da "Inizia allenamento", non avanza mentre l'allenamento è in pausa (pausedAt) e
@@ -76,13 +75,29 @@ export const trainingElapsedMs = (s, now) => {
   return Math.max(0, (s.pausedAt ?? now) - start - (s.pausedTotal ?? 0));
 };
 
+// Allenamento lasciato aperto (app chiusa o telefono bloccato): se è passata mezz'ora dall'ultimo valore inserito,
+// con almeno una serie fatta va chiuso da solo all'ora dell'ultimo inserimento ({ kind: 'close', end });
+// senza nessuna serie fatta è abbandonato e va scartato ({ kind: 'discard' }). Altrimenti null.
+// Non tocca gli allenamenti messi in pausa di proposito ("Continua più tardi" / "Metti in pausa").
+export const STALE_MS = 30 * 60 * 1000;
+export const staleAction = (s, now, limitMs = STALE_MS) => {
+  if (s.endedAt != null || s.pausedAt != null) return null;
+  const last = s.lastInputAt ?? s.updatedAt ?? s.startedAt; // bozze vecchie senza lastInputAt: ultimo salvataggio
+  if (now - last < limitMs) return null;
+  return s.entries.some(isEntryDone) ? { kind: 'close', end: last } : { kind: 'discard' };
+};
+// Stessa regola di "Termina": durata = tempo effettivo di allenamento fino a `end`, senza le pause.
+export const closeAt = (s, end) => ({ ...s, endedAt: end, startedAt: end - trainingElapsedMs(s, end), pausedAt: null, autoClosed: true });
+export const closedAloneText = (s) => {
+  const min = Math.round((s.endedAt - s.startedAt) / 60000);
+  return `chiuso da solo dopo ${min === 1 ? '1 minuto' : `${min} minuti`}`;
+};
+
 export const newSession = (scheda, sessions, today, now) => {
   const items = scheda.items.filter((i) => !i.hidden).sort((a, b) => a.order - b.order);
   const entries = items.map((item) => {
     const ld = lastDone(sessions, scheda.id, item.exerciseId);
-    const kgs = ld ? proposedKg(ld.entry) : [];
-    const sets = Array.from({ length: item.setCount }, (_, i) =>
-      kgs[i] != null ? { reps: null, kg: kgs[i], kgProposed: true } : { reps: null, kg: null });
+    const sets = Array.from({ length: item.setCount }, (_, i) => ({ reps: null, kg: null, ...(ld ? proposedSet(ld.entry, i) : {}) }));
     return { exerciseId: item.exerciseId, sets, note: '', restSec: item.restSec, mode: ld?.entry.mode ?? '' }; // modalità: parte da quella dell'ultima volta
   });
   // trainingStartedAt: null finché non si preme "Inizia allenamento" (il cronometro non parte); le bozze vecchie (undefined) contano come già iniziate.
@@ -122,9 +137,10 @@ export const formatDuration = (sec) => {
 
 const SAME_BAND_PCT = 2; // entro ±2% il tonnellaggio è "stabile"
 
-// Riepilogo di fine allenamento e giudizio rispetto all'allenamento precedente della stessa scheda.
-// Il confronto usa solo gli esercizi fatti in entrambi, così saltarne uno non falsa il giudizio.
-export const summarize = (session, previous) => {
+// Riepilogo di fine allenamento e giudizio rispetto agli allenamenti passati della stessa scheda (`history` = sessioni chiuse).
+// Ogni esercizio fatto oggi si confronta con l'ULTIMA VOLTA in cui è stato fatto davvero (anche se in un allenamento chiuso da solo
+// con pochi esercizi); quelli mai fatti prima restano fuori dal confronto. Il tempo si confronta con l'ultimo allenamento completo.
+export const summarize = (session, history = []) => {
   const doneEntries = session.entries.filter(isEntryDone);
   const tonnageOf = (entries) => entries.reduce((t, e) => t + tonnage(e.sets), 0);
   const setsOf = (entries) => entries.reduce((n, e) => n + e.sets.filter(isSetDone).length, 0);
@@ -136,25 +152,51 @@ export const summarize = (session, previous) => {
     exercises: doneEntries.length,
     compare: null,
   };
-  if (!previous) return result;
+  const past = (history ?? []).filter((x) => x.id !== session.id);
+  if (closedSessions(past, session.schedaId).length === 0) return result;
 
-  const prevDone = previous.entries.filter(isEntryDone);
-  const common = doneEntries.filter((e) => prevDone.some((p) => p.exerciseId === e.exerciseId));
-  const prevCommon = common.map((e) => prevDone.find((p) => p.exerciseId === e.exerciseId));
-  const curT = tonnageOf(common);
-  const prevT = tonnageOf(prevCommon);
+  // Volte passate in cui l'esercizio è stato fatto davvero, dalla più recente: [0] = ultima volta, [1] = quella prima.
+  const hitsOf = (exerciseId) => closedSessions(past, session.schedaId)
+    .map((x) => ({ date: x.date, entry: x.entries.find((e) => e.exerciseId === exerciseId && isEntryDone(e)) }))
+    .filter((x) => x.entry);
+  const pairsAt = (k) => doneEntries.map((e) => ({ cur: e, hit: hitsOf(e.exerciseId)[k] })).filter((p) => p.hit);
+  const pairs = pairsAt(0).map((p) => ({ cur: p.cur, prev: p.hit.entry }));
+  const curT = tonnageOf(pairs.map((p) => p.cur));
+  const prevT = tonnageOf(pairs.map((p) => p.prev));
   const pct = prevT > 0 ? ((curT - prevT) / prevT) * 100 : null;
   let verdict = null;
-  if (common.length > 0 && pct != null) verdict = pct > SAME_BAND_PCT ? 'better' : pct < -SAME_BAND_PCT ? 'worse' : 'same';
+  if (pairs.length > 0 && pct != null) verdict = pct > SAME_BAND_PCT ? 'better' : pct < -SAME_BAND_PCT ? 'worse' : 'same';
+  const full = lastCompleteSession(past, session.schedaId);
   result.compare = {
     verdict,
-    commonExercises: common.length,
+    commonExercises: pairs.length,
     tonnagePct: pct,
-    tonnageDelta: Math.round((result.tonnage - tonnageOf(prevDone)) * 100) / 100,
-    setsDelta: result.sets - setsOf(prevDone),
-    durationDelta: durationOf(previous) > 0 ? result.durationSec - durationOf(previous) : null, // storico importato: durata ignota
-    improved: common.filter((e, i) => tonnage(e.sets) > tonnage(prevCommon[i].sets)).length,
-    worsened: common.filter((e, i) => tonnage(e.sets) < tonnage(prevCommon[i].sets)).length,
+    tonnageDelta: Math.round((curT - prevT) * 100) / 100,
+    setsDelta: setsOf(pairs.map((p) => p.cur)) - setsOf(pairs.map((p) => p.prev)),
+    durationDelta: full && durationOf(full) > 0 ? result.durationSec - durationOf(full) : null, // storico importato: durata ignota
+    improved: pairs.filter((p) => tonnage(p.cur.sets) > tonnage(p.prev.sets)).length,
+    worsened: pairs.filter((p) => tonnage(p.cur.sets) < tonnage(p.prev.sets)).length,
   };
+  // Confronti per la schermata di riepilogo: con l'ultima volta e con quella prima, ognuno sui soli esercizi che hanno quella volta.
+  const round2 = (n) => Math.round(n * 100) / 100;
+  const baselineAt = (k) => {
+    const ps = pairsAt(k);
+    if (ps.length === 0) return null;
+    const cur = ps.map((p) => p.cur);
+    const prev = ps.map((p) => p.hit.entry);
+    return {
+      date: ps.map((p) => p.hit.date).sort().at(-1),   // se le volte sono di giorni diversi: la più recente
+      exercises: ps.length,
+      tonnagePrev: round2(tonnageOf(prev)),
+      tonnageDelta: round2(tonnageOf(cur) - tonnageOf(prev)),
+      setsPrev: setsOf(prev),
+      setsDelta: setsOf(cur) - setsOf(prev),
+      extraSets: ps.filter((p) => setsOf([p.cur]) > setsOf([p.hit.entry])).map((p) => ({ exerciseId: p.cur.exerciseId, extra: setsOf([p.cur]) - setsOf([p.hit.entry]) })),
+    };
+  };
+  result.compare.baselines = [0, 1].map(baselineAt).filter(Boolean);
+  // Il tempo si confronta con gli ultimi due allenamenti completi (non chiusi da soli, con durata nota).
+  result.compare.durations = closedSessions(past, session.schedaId).filter((x) => !x.autoClosed && durationOf(x) > 0).slice(0, 2)
+    .map((x) => ({ date: x.date, sec: durationOf(x), deltaSec: result.durationSec - durationOf(x) }));
   return result;
 };

@@ -1,6 +1,15 @@
 import { h, icon, confirmBox, todayIso } from '../ui.js';
-import { formatDate, lastSession, archiveScheda } from '../domain.js';
+import { formatDate, lastSession, lastCompleteSession, closedAloneText, archiveScheda } from '../domain.js';
 import { ripristinaVetri } from '../intro.js';
+
+// Sotto il nome della scheda: l'ultimo allenamento; se è stato chiuso da solo per inattività, lo dice e aggiunge l'ultimo completo.
+const righe = (last, complete) => {
+  const t = !last ? ['Mai allenata']
+    : !last.autoClosed ? [`Ultimo allenamento: ${formatDate(last.date)}`]
+    : [`Ultimo allenamento: ${formatDate(last.date)}`, closedAloneText(last).replace(/^./, (c) => c.toUpperCase()),
+       complete ? `Ultimo allenamento completo: ${formatDate(complete.date)}` : 'Nessun allenamento completo'];
+  return t.flatMap((x, i) => (i ? [h('br'), x] : [x]));
+};
 
 export const renderInizia = async ({ db, navigate }) => {
   const [schede, sessions] = await Promise.all([db.getAll('schede'), db.getAll('sessions')]);
@@ -19,7 +28,7 @@ export const renderInizia = async ({ db, navigate }) => {
     const last = lastSession(sessions, s.id);
     const b = h('button', { class: 'btn3d scheda3d' },
       h('span', { class: 'gymtxt' }, s.name),
-      h('span', { class: 's' }, last ? `Ultimo allenamento: ${formatDate(last.date)}` : 'Mai allenata'));
+      h('span', { class: 's' }, ...righe(last, lastCompleteSession(sessions, s.id))));
     // Il pulsante si abbassa e solo dopo si cambia schermata, come nella Home.
     b.addEventListener('click', () => { b.classList.add('premuto'); setTimeout(() => navigate(`#/allenamento/${encodeURIComponent(s.id)}`), 260); });
     const arch = h('button', { class: 'mini-btn arch-btn', onclick: async () => {

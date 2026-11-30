@@ -5,7 +5,8 @@ import { renderAllenamento } from './views/allenamento.js';
 import { renderCrea } from './views/crea.js';
 import { renderArchivio } from './views/archivio.js';
 import { renderBackup } from './views/backup.js';
-import { h } from './ui.js';
+import { h, toast } from './ui.js';
+import { chiudiScadute } from './autochiusura.js';
 
 const routes = [
   [/^#\/inizia$/, renderInizia],
@@ -42,6 +43,9 @@ const start = async () => {
     return;
   }
   window.__db = db; // utile per verifiche e per l'importazione
+
+  // Allenamenti lasciati aperti da oltre mezz'ora: si chiudono da soli, all'ora dell'ultimo valore inserito.
+  const { messaggi: chiusi } = await chiudiScadute(db);
 
   // All'apertura dell'app, se c'è un allenamento lasciato aperto da poco, si riparte da lì
   // (senza passare dalla home). Il pulsante "Home" resta sempre disponibile.
@@ -87,6 +91,17 @@ const start = async () => {
   window.addEventListener('unhandledrejection', (e) => showError(root, e.reason));
   window.addEventListener('hashchange', render);
   await render();
+  chiusi.forEach((t) => toast(t, 'OK', null, 8000));
+
+  // Con l'app già aperta si controlla SOLO al rientro (dopo il blocco del telefono o un altro programma): mai mentre la si sta guardando.
+  const controllaScadute = async () => {
+    const { messaggi, cambiato } = await chiudiScadute(db);
+    if (!cambiato) return;
+    history.replaceState(null, '', '#/'); // senza "hashchange": si ridisegna una volta sola
+    await render();
+    messaggi.forEach((t) => toast(t, 'OK', null, 8000));
+  };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) controllaScadute(); });
 
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     navigator.serviceWorker.register('sw.js').catch(() => {});

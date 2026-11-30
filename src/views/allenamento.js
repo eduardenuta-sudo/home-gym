@@ -1,6 +1,6 @@
 import { h, icon, modal, confirmBox, toast, todayIso, mmss } from '../ui.js';
 import {
-  formatDate, formatDuration, formatKg, formatSet, isEntryDone, kgToCopy, lastSession, summarize, isSetDone, lastBoxState, lastDone, newSession,
+  formatDate, formatDuration, formatKg, formatSet, isEntryDone, summarize, isSetDone, lastBoxState, lastDone, newSession,
   parseKg, tonnage, addSet, removeLastSet, trainingElapsedMs,
 } from '../domain.js';
 import { createTimer, toSeconds } from '../timer.js';
@@ -80,6 +80,11 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
     await db.put('sessions', session);
   };
 
+  // Bozze create prima di questa versione: il kg grigio (kgProposed) diventa un valore proposto (pKg).
+  for (const en of session.entries) for (const st of en.sets) {
+    if (st.kgProposed) { if (st.reps == null) { st.pKg = st.kg; st.kg = null; } delete st.kgProposed; }
+  }
+
   // Riprendendo un allenamento messo in pausa ("Continua più tardi"): il tempo riparte da dove si era fermato.
   if (session.pausedAt != null) {
     session.pausedTotal = (session.pausedTotal ?? 0) + (Date.now() - session.pausedAt);
@@ -145,7 +150,7 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
       h('div', { class: 'topbar' }, h('button', { class: 'back', onclick: leave }, icon('chevronLeft'), 'Home')),
       h('div', { class: 'cap tit-scheda' }, scheda.name),
       h('h1', { class: 'tit-data' }, `${DAYS[d.getDay()]} ${formatDate(session.date)}`),
-      isStarted() ? null : h('button', { class: 'btn-solid inizia-top', onclick: startTraining }, h('span', { class: 'it-t' }, 'Inizia allenamento'), h('span', { class: 'it-s' }, 'Start timer allenamento')),
+      ...(isStarted() ? [] : [h('button', { class: 'btn-solid inizia-top', onclick: startTraining }, h('span', { class: 'it-t' }, 'Inizia allenamento'), h('span', { class: 'it-s' }, 'Start timer allenamento'))]),
       ...session.entries.map((entry, idx) => (idx === activeIdx ? openCard(entry, idx) : closedRow(entry, idx))),
       h('div', { class: 'stats' },
         h('div', { class: 'stat' }, 'Tempo', stopwatch),
@@ -221,7 +226,7 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
     await persist();
     await persistScheda();
     // Riepilogo: confronto con l'allenamento precedente di questa scheda (le sessioni chiuse caricate all'inizio).
-    showSummary(summarize(session, lastSession(closed, scheda.id)), scheda.name, session.date, navigate);
+    showSummary(summarize(session, closed), scheda.name, session.date, navigate, exById);
   };
 
   const closedRow = (entry, idx) => {
@@ -257,30 +262,7 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
         h('div', { class: 'chips' }, box.sets.filter(isSetDone).map((s) =>
           h('span', { class: 'chip' }, h('small', {}, 'reps'), formatSet(s.reps, s.kg), h('small', {}, 'kg')))));
       if (ld?.entry.note) last.append(h('div', { class: 'lnote' }, h('span', { class: 'nl' }, 'NOTA'), ld.entry.note));
-      // "Usa i pesi" copia SOLO i kg (mai le reps). Senza pesi nell'ultima volta (corpo libero) non serve.
-      const copyKg = kgToCopy(box.sets);
-      if (copyKg.some((v) => v != null)) {
-        last.append(h('button', { class: 'btn-use', onclick: () => {
-          copyKg.forEach((kg, i) => {
-            if (kg == null) return;
-            if (!entry.sets[i]) entry.sets.push({ reps: null, kg: null });
-            entry.sets[i].kg = kg;
-            entry.sets[i].kgProposed = false;
-          });
-          syncSetCount(entry);
-          persist();
-          render();
-        } }, "Usa i pesi dell'ultimo allenamento"));
-      }
     }
-
-    const syncSetCount = (en) => {
-      const it = itemOf(en.exerciseId);
-      if (it && en.sets.length > it.setCount) {
-        scheda = { ...scheda, items: scheda.items.map((x) => (x.exerciseId === en.exerciseId ? { ...x, setCount: en.sets.length } : x)) };
-        persistScheda();
-      }
-    };
 
     // --- serie ---
     const setsBox = h('div', {});
@@ -288,32 +270,78 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
       setsBox.replaceChildren();
       entry.sets.forEach((set, i) => {
         const isLast = i === entry.sets.length - 1;
-        const reps = h('input', { type: 'text', inputmode: 'numeric', placeholder: 'reps', 'aria-label': `Reps serie ${i + 1}`, value: set.reps ?? '' });
-        const kg = h('input', {
-          type: 'text', inputmode: 'decimal', placeholder: 'kg', 'aria-label': `Kg serie ${i + 1}`,
-          value: set.kg != null ? String(set.kg).replace('.', ',') : '',
-          class: set.kgProposed ? 'proposed' : '',
+        const txt = (v) => (v == null ? '' : String(v).replace('.', ','));
+        const reps = h('input', { type: 'text', inputmode: 'numeric', placeholder: 'reps', 'aria-label': `Reps serie ${i + 1}` });
+        const kg = h('input', { type: 'text', inputmode: 'decimal', placeholder: 'kg', 'aria-label': `Kg serie ${i + 1}` });
+        const tick = h('button', { class: 'tick', 'aria-label': `Serie ${i + 1}: segna come fatta con i valori proposti` });
+        // Riga fatta (reps scritte): numeri verdi. Altrimenti: i valori proposti in grigio (i kg scritti a mano prima delle reps non sono grigi).
+        const fill = () => {
+          const ok = isSetDone(set);
+          reps.value = ok ? String(set.reps) : txt(set.pReps);
+          kg.value = txt(set.kg ?? (ok ? null : set.pKg));
+        };
+        const look = () => {
+          const ok = isSetDone(set);
+          reps.classList.toggle('proposed', !ok);
+          kg.classList.toggle('proposed', !ok && set.kg == null);
+          tick.classList.toggle('on', ok);
+          tick.replaceChildren(ok ? String(i + 1) : '');   // vuoto da spuntare; spuntato: il numero della serie sul verde
+        };
+        const changed = () => { session.lastInputAt = Date.now(); persist(); look(); refreshTon(); };
+        // Spunta: i valori grigi diventano veri. Toglierla: la riga non conta più e i valori tornano grigi.
+        tick.addEventListener('click', () => {
+          if (isSetDone(set)) {
+            set.pReps = set.reps; set.pKg = set.kg; set.reps = null; set.kg = null;
+            fill(); changed();
+          } else if (set.pReps == null) {
+            reps.focus();   // niente da confermare: si scrive a mano
+          } else {
+            set.reps = set.pReps; set.kg = set.kg ?? set.pKg ?? null;
+            fill(); changed(); askStart();
+          }
         });
+        // Toccando un campo (grigio o verde) il valore si azzera subito e si scrive quello nuovo. Se si esce senza scrivere niente, torna quello di prima.
+        let scritto = false;
+        for (const f of [reps, kg]) {
+          f.addEventListener('focus', () => { scritto = false; f.value = ''; });
+          f.addEventListener('blur', () => { if (!scritto) fill(); });
+        }
         reps.addEventListener('input', () => {
+          scritto = true;
           const n = parseInt(reps.value.replace(/\D/g, ''), 10);
-          set.reps = Number.isFinite(n) ? n : null;
-          if (set.reps != null && set.kgProposed) { set.kgProposed = false; kg.classList.remove('proposed'); }
-          persist(); refreshTon();
+          if (Number.isFinite(n)) {
+            if (!isSetDone(set)) set.kg = set.kg ?? set.pKg ?? null;   // scrivendo si fa la riga: il kg proposto si registra con lei
+            set.reps = n;
+          } else {
+            if (isSetDone(set)) { set.pKg = set.kg; set.kg = null; }
+            set.reps = null; set.pReps = null;
+          }
+          changed();
         });
         reps.addEventListener('change', () => { if (set.reps != null) askStart(); });
         kg.addEventListener('input', () => {
-          set.kg = parseKg(kg.value);
-          set.kgProposed = false;
-          kg.classList.remove('proposed');
-          persist(); refreshTon();
+          scritto = true;
+          const v = parseKg(kg.value);
+          set.kg = v;
+          if (!isSetDone(set)) {
+            if (v == null) set.pKg = null;
+            else if (set.pReps != null) set.reps = set.pReps;   // kg scritto con reps proposte: la riga è fatta
+          }
+          changed();
         });
-        const planned = entry.nextKg?.[i] != null;
-        const nx = h('button', { class: `nx${planned ? ' on' : ''}`, 'aria-label': `Peso per il prossimo allenamento, serie ${i + 1}`, onclick: () => planWeight(entry, i, buildSets) }, planned ? formatKg(entry.nextKg[i]) : icon('chevronRight'));
+        kg.addEventListener('change', () => { if (set.reps != null) askStart(); });
+        fill(); look();
+        const arrow = (field) => {
+          const v = (field === 'reps' ? entry.nextReps : entry.nextKg)?.[i];
+          return h('button', { class: `nx${v != null ? ' on' : ''}`, 'aria-label': `${field === 'reps' ? 'Reps' : 'Peso'} per il prossimo allenamento, serie ${i + 1}`, onclick: () => planValue(entry, i, buildSets, field) },
+            v != null ? formatKg(v) : icon('chevronRight'));
+        };
         const row = h('div', { class: 'set' },
-          h('span', { class: 'n' }, String(i + 1)),
+          tick,
           h('div', { class: 'f' }, reps, h('small', {}, 'reps')),
+          arrow('reps'),
           h('div', { class: 'f' }, kg, h('small', {}, 'kg')),
-          nx);
+          arrow('kg'));
         if (isLast && entry.sets.length > 1) {
           const sw = h('div', { class: 'set-wrap' }, row,
             h('button', { class: 'del', onclick: () => removeSet(entry, buildSets, refreshTon) }, 'Elimina'));
@@ -533,21 +561,24 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
         h('button', { class: 'btn-solid', onclick: add }, 'Aggiungi e usa'))), { onClose: scrollToExercise });
   };
 
-  // --- peso previsto per il prossimo allenamento ---
-  const planWeight = (entry, i, rebuild) => {
-    const cur = entry.nextKg?.[i];
-    const inp = h('input', { class: 'field-line', inputmode: 'decimal', placeholder: 'kg', 'aria-label': 'Peso per il prossimo allenamento', value: cur != null ? String(cur).replace('.', ',') : '' });
+  // --- reps o peso previsti per il prossimo allenamento ---
+  const planValue = (entry, i, rebuild, field) => {
+    const isReps = field === 'reps';
+    const key = isReps ? 'nextReps' : 'nextKg';
+    const cur = entry[key]?.[i];
+    const inp = h('input', { class: 'field-line', inputmode: isReps ? 'numeric' : 'decimal', placeholder: isReps ? 'reps' : 'kg', 'aria-label': isReps ? 'Reps per il prossimo allenamento' : 'Peso per il prossimo allenamento', value: cur != null ? String(cur).replace('.', ',') : '' });
     const m = modal(h('div', {},
-      h('div', { class: 'cap' }, 'Peso per il prossimo allenamento'),
+      h('div', { class: 'cap' }, isReps ? 'Reps per il prossimo allenamento' : 'Peso per il prossimo allenamento'),
       h('p', { class: 'txt' }, `Serie ${i + 1}`),
       inp,
       h('div', { class: 'row2' },
         h('button', { class: 'btn-line', onclick: () => m.close() }, 'Annulla'),
         h('button', { class: 'btn-solid', onclick: () => {
-          const v = parseKg(inp.value);
-          const arr = Array.from({ length: entry.sets.length }, (_, k) => entry.nextKg?.[k] ?? null);
+          const n = parseInt(inp.value.replace(/\D/g, ''), 10);
+          const v = isReps ? (Number.isFinite(n) ? n : null) : parseKg(inp.value);
+          const arr = Array.from({ length: entry.sets.length }, (_, k) => entry[key]?.[k] ?? null);
           arr[i] = v;
-          entry.nextKg = arr.some((x) => x != null) ? arr : undefined;
+          entry[key] = arr.some((x) => x != null) ? arr : undefined;
           persist(); rebuild(); m.close();
         } }, 'Salva'))), { onClose: scrollToExercise });
     inp.focus();
@@ -605,16 +636,55 @@ const signed = (n, unit = '') => `${n > 0 ? '+' : n < 0 ? '−' : ''}${String(Ma
 const signedDuration = (sec) => `${sec > 0 ? '+' : sec < 0 ? '−' : ''}${formatDuration(Math.abs(sec))}`;
 
 // Riepilogo di fine allenamento: tempo, tonnellaggio, serie e giudizio rispetto all'allenamento precedente.
-const showSummary = (sum, name, date, navigate) => {
+const showSummary = (sum, name, date, navigate, exById) => {
   const c = sum.compare;
   const VERDICT = {
-    better: { cls: 'v-better', icon: 'arrowUp', title: 'Migliorato', text: 'Hai fatto meglio dell\'allenamento precedente.' },
-    worse: { cls: 'v-worse', icon: 'arrowDown', title: 'Peggiorato', text: 'Hai fatto meno dell\'allenamento precedente.' },
-    same: { cls: 'v-same', icon: 'equal', title: 'Stabile', text: 'Praticamente come l\'allenamento precedente.' },
+    better: { cls: 'v-better', icon: 'arrowUp', title: 'Migliorato', text: 'Hai fatto meglio dell\'ultima volta.' },
+    worse: { cls: 'v-worse', icon: 'arrowDown', title: 'Peggiorato', text: 'Hai fatto meno dell\'ultima volta.' },
+    same: { cls: 'v-same', icon: 'equal', title: 'Stabile', text: 'Praticamente come l\'ultima volta.' },
   };
   const v = c?.verdict ? VERDICT[c.verdict] : null;
-  const stat = (label, value, delta) => h('div', { class: 'sum-stat' },
-    h('span', { class: 'sl' }, label), h('b', {}, value), delta ? h('span', { class: 'sd' }, delta) : null);
+  // Riga di confronto: a sinistra il dato di oggi (bianco, neutro), al centro un grafichino che sale o scende rispetto all'ultima volta,
+  // a destra le differenze con le due volte precedenti (verde se meglio, rosso se peggio; il tempo resta neutro).
+  const short = (iso) => { const [y, m, d] = iso.split('-'); return y === date.slice(0, 4) ? `${+d}/${+m}` : `${+d}/${+m}/${y}`; };
+  const trend = (delta, neutral) => (neutral || delta === 0 ? 'zero' : delta > 0 ? 'up' : 'down');
+  // Saetta: freccia a zigzag in su (migliorato) o in giù (calo), con la percentuale sopra. Colore = quello del confronto (il tempo resta neutro).
+  const SAETTA = {
+    up: 'M5 35 L19 23 L26 29 L44 11 M34 11 H44 V21',
+    down: 'M5 9 L19 21 L26 15 L44 33 M34 33 H44 V23',
+    flat: 'M5 20 H44 M37 13 L44 20 L37 27',
+  };
+  const pctText = (ratio) => {
+    const p = ratio * 100;
+    const v = Math.abs(p) < 10 ? Math.round(Math.abs(p) * 10) / 10 : Math.round(Math.abs(p));
+    return `${v === 0 ? '' : p > 0 ? '+' : '−'}${String(v).replace('.', ',')}%`;
+  };
+  const spark = (ratio, cls) => {
+    const dir = Math.abs(ratio * 100) < 0.05 ? 'flat' : ratio > 0 ? 'up' : 'down';
+    return h('div', { class: `sr-mid ${cls}` },
+      h('span', { class: 'sp-pct' }, pctText(ratio)),
+      h('span', { class: 'sp-arrow', html: `<svg viewBox="0 0 50 40" width="50" height="40" aria-hidden="true"><path d="${SAETTA[dir]}"/></svg>` }));
+  };
+  const statRow = (label, value, items, ratio, neutral, extra) => {
+    // items: [{ text, delta, date }]
+    const first = items[0];
+    return h('div', { class: 'sum-row' },
+      h('div', { class: 'sr-l' }, h('span', { class: 'sl' }, label), h('b', {}, value)),
+      first && ratio != null ? spark(ratio, trend(first.delta, neutral)) : h('div', { class: 'sr-mid' }),
+      h('div', { class: 'sr-r' }, items.map((it) => h('div', { class: 'sr-d' },
+        h('span', { class: `dv ${trend(it.delta, neutral)}` }, it.text), h('span', { class: 'dc' }, `rispetto al ${short(it.date)}`)))),
+      extra ?? null);
+  };
+  const NUM = ['', 'una', 'due', 'tre', 'quattro', 'cinque', 'sei', 'sette', 'otto', 'nove', 'dieci'];
+  const extraText = (b) => {
+    const parts = (b?.extraSets ?? []).map((x) => `${NUM[x.extra] ?? x.extra} serie in più di ${(exById?.get(x.exerciseId)?.name ?? 'un esercizio').toLowerCase()}`);
+    if (parts.length === 0) return null;
+    const joined = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} e ${parts.at(-1)}`;
+    return h('p', { class: 'sum-extra' }, `Hai fatto ${joined}.`);
+  };
+  const bl = c?.baselines ?? [];
+  const du = c?.durations ?? [];
+  const ratio = (delta, prev) => (prev > 0 ? delta / prev : null);   // senza un valore di partenza non c'è percentuale
 
   const body = h('div', {},
     h('div', { class: 'cap' }, 'Allenamento concluso'),
@@ -622,14 +692,14 @@ const showSummary = (sum, name, date, navigate) => {
     v
       ? h('div', { class: `verdict ${v.cls}` }, icon(v.icon), h('div', {}, h('b', {}, v.title), h('span', {}, v.text)))
       : h('div', { class: 'verdict v-none' }, h('div', {}, h('b', {}, c ? 'Nessun confronto' : 'Primo allenamento'),
-        h('span', {}, c ? 'Non hai fatto esercizi in comune con l\'allenamento precedente.' : 'È il primo di questa scheda: dal prossimo vedrai il confronto.'))),
+        h('span', {}, c ? 'Nessuno di questi esercizi era stato fatto prima.' : 'È il primo di questa scheda: dal prossimo vedrai il confronto.'))),
     h('div', { class: 'sum-grid' },
-      stat('Tempo', formatDuration(sum.durationSec), c && c.durationDelta != null ? `${signedDuration(c.durationDelta)} dall'ultimo` : null),
-      stat('Tonnellaggio', `${String(sum.tonnage).replace('.', ',')} kg`, c ? `${signed(c.tonnageDelta, ' kg')} dall'ultimo` : null),
-      stat('Serie fatte', String(sum.sets), c ? `${signed(c.setsDelta)} dall'ultimo` : null)),
+      statRow('Tempo', formatDuration(sum.durationSec), du.map((d) => ({ text: signedDuration(d.deltaSec), delta: d.deltaSec, date: d.date })), ratio(du[0]?.deltaSec, du[0]?.sec), true),
+      statRow('Tonnellaggio', `${String(sum.tonnage).replace('.', ',')} kg`, bl.map((b) => ({ text: signed(b.tonnageDelta, ' kg'), delta: b.tonnageDelta, date: b.date })), ratio(bl[0]?.tonnageDelta, bl[0]?.tonnagePrev), false),
+      statRow('Serie fatte', String(sum.sets), bl.map((b) => ({ text: signed(b.setsDelta), delta: b.setsDelta, date: b.date })), ratio(bl[0]?.setsDelta, bl[0]?.setsPrev), false, extraText(bl[0]))),
     c && c.verdict
       ? h('p', { class: 'sum-note' },
-        `Confronto su ${c.commonExercises} esercizi fatti in entrambi gli allenamenti: ${signed(Math.round(c.tonnagePct * 10) / 10, '%')} di tonnellaggio. In miglioramento: ${c.improved}, in calo: ${c.worsened}.`)
+        `Confronto su ${c.commonExercises} esercizi, ognuno con l'ultima volta in cui l'avevi fatto: ${signed(Math.round(c.tonnagePct * 10) / 10, '%')} di tonnellaggio. In miglioramento: ${c.improved}, in calo: ${c.worsened}.`)
       : null);
   let closed = false;
   const go = () => { if (!closed) { closed = true; navigate('#/'); } };
