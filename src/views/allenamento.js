@@ -144,6 +144,16 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
   const clock = setInterval(updateTotals, 1000);
   cleanup.push(() => clearInterval(clock));
 
+  // "Allenamento iniziato": compare solo subito dopo aver premuto "Inizia allenamento", resta 15 secondi, poi sfuma e libera lo spazio.
+  const iniziato = h('div', { class: 'iniziato' }, h('span', { class: 'gymtxt' }, 'Allenamento iniziato'));
+  let bannerOn = false;
+  const showBanner = () => {
+    bannerOn = true;
+    const t1 = setTimeout(() => iniziato.classList.add('esce'), 15000);
+    const t2 = setTimeout(() => { bannerOn = false; iniziato.remove(); }, 15700);
+    cleanup.push(() => { clearTimeout(t1); clearTimeout(t2); });
+  };
+
   const render = () => {
     // Il timer NON si ferma quando si cambia esercizio o si ridisegna: il riposo deve poter suonare.
     const d = new Date(session.date + 'T12:00:00');
@@ -151,7 +161,7 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
       h('div', { class: 'topbar' }, h('button', { class: 'back', onclick: leave }, icon('chevronLeft'), 'Home')),
       h('div', { class: 'cap tit-scheda' }, scheda.name),
       h('h1', { class: 'tit-data' }, `${DAYS[d.getDay()]} ${formatDate(session.date)}`),
-      ...(isStarted() ? [] : [h('button', { class: 'btn-solid inizia-top', onclick: startTraining }, h('span', { class: 'it-t' }, 'Inizia allenamento'), h('span', { class: 'it-s' }, 'Start timer allenamento'))]),
+      ...(isStarted() ? (bannerOn ? [iniziato] : []) : [h('button', { class: 'btn-solid inizia-top', onclick: startTraining }, h('span', { class: 'it-t' }, 'Inizia allenamento'), h('span', { class: 'it-s' }, 'Start timer allenamento'))]),
       ...session.entries.map((entry, idx) => (idx === activeIdx ? openCard(entry, idx) : closedRow(entry, idx))),
       h('div', { class: 'stats' },
         h('div', { class: 'stat' }, 'Tempo', stopwatch),
@@ -166,6 +176,7 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
     if (isStarted()) return;
     session.trainingStartedAt = Date.now();
     await persist();
+    showBanner();
     render();
   };
 
@@ -186,15 +197,16 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
     navigate('#/');
   };
 
-  // Tornando alla Home a metà allenamento: si chiede se chiuderlo o continuarlo più tardi (se non c'è niente di salvato, si esce e basta).
+  // Tornando alla Home a metà allenamento: si chiede se continuarlo più tardi, salvarlo o scartarlo (se non c'è niente di salvato, si esce e basta).
   const leave = () => {
     if (!saved) { navigate('#/'); return; }
     const m = modal(h('div', {},
       h('div', { class: 'cap' }, 'Esci dall\'allenamento'),
-      h('p', { class: 'txt' }, 'Lo chiudi adesso o lo continui più tardi?'),
+      h('p', { class: 'txt' }, 'Lo continui più tardi, lo salvi adesso o lo scarti?'),
       h('div', { class: 'row2' },
         h('button', { class: 'btn-line', onclick: () => { m.close(); pause(); } }, 'Continua più tardi'),
-        h('button', { class: 'btn-solid', onclick: () => { m.close(); finish(true); } }, 'Chiudi'))));
+        h('button', { class: 'btn-solid', onclick: () => { m.close(); finish(true); } }, 'Salva')),
+      h('div', { class: 'row2' }, h('button', { class: 'btn-pink', onclick: () => { m.close(); discard(); } }, 'Scarta'))));   // Scarta chiede ancora conferma: non si cancella per sbaglio
   };
 
   const pause = async () => {
@@ -347,7 +359,7 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
           const sw = h('div', { class: 'set-wrap' }, row,
             h('button', { class: 'del', onclick: () => removeSet(entry, buildSets, refreshTon) }, 'Elimina'));
           attachSwipe(row, sw);
-          setsBox.append(sw);
+          setsBox.append(sw, h('div', { class: 'hint-del' }, icon('chevronLeft'), 'trascina per cancellare'));   // dice che l'ultima serie si può cancellare
         } else {
           setsBox.append(row);
         }
@@ -587,26 +599,38 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
 
   // --- scorrimento per eliminare l'ultima serie ---
   const attachSwipe = (row, wrapEl) => {
-    let x0 = null;
+    let x0 = null, y0 = 0, drag = false, recent = false;
     const base = () => (wrapEl.classList.contains('open') ? -90 : 0);
     const fine = () => { row.classList.remove('trascina'); row.style.transform = ''; };
-    row.addEventListener('pointerdown', (e) => { if (e.target.tagName !== 'INPUT') x0 = e.clientX; });
+    // Lo scorrimento parte da qualsiasi punto della riga (anche sopra i campi reps e kg): conta un gesto orizzontale deciso;
+    // un gesto verticale resta lo scorrimento della pagina e un tocco semplice resta un tocco (scrivere nei campi).
+    row.addEventListener('pointerdown', (e) => { x0 = e.clientX; y0 = e.clientY; drag = false; });
     row.addEventListener('pointermove', (e) => {          // la riga segue il dito
       if (x0 == null) return;
-      const dx = e.clientX - x0;
-      if (Math.abs(dx) < 6) return;
-      row.classList.add('trascina');
+      const dx = e.clientX - x0, dy = e.clientY - y0;
+      if (!drag) {
+        if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+        drag = true;
+        row.classList.add('trascina');
+        try { row.setPointerCapture(e.pointerId); } catch { /* non supportato: si segue comunque il dito */ }
+      }
       row.style.transform = `translateX(${Math.max(-90, Math.min(0, base() + dx))}px)`;
     });
-    row.addEventListener('pointercancel', () => { x0 = null; fine(); });
+    row.addEventListener('pointercancel', () => { x0 = null; drag = false; fine(); });
     row.addEventListener('pointerup', (e) => {
       if (x0 == null) return;
       const dx = e.clientX - x0;
-      x0 = null;
+      const era = drag;
+      x0 = null; drag = false;
       fine();
+      if (!era) return;
       if (dx < -40) wrapEl.classList.add('open');
       else if (dx > 40) wrapEl.classList.remove('open');
+      recent = true;
+      setTimeout(() => { recent = false; }, 400);
     });
+    // Dopo uno scorrimento il campo non deve prendere il cursore (si azzererebbe il valore).
+    row.addEventListener('focusin', (e) => { if (drag || recent) e.target.blur(); }, true);
   };
 
   render();
