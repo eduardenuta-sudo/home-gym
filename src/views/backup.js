@@ -1,6 +1,7 @@
 import { h, icon, confirmBox, modal } from '../ui.js';
 import { buildBackup, parseBackup, toStoricoCsv } from '../backup.js';
 import { formatDate } from '../domain.js';
+import { ripristinaVetri } from '../intro.js';
 
 const download = (name, text, type) => {
   const blob = new Blob([text], { type });
@@ -28,7 +29,7 @@ export const renderBackup = async ({ db, navigate }) => {
   const msg = h('p', { class: 'txt' });
   const el = h('div', {},
     h('div', { class: 'topbar' }, h('button', { class: 'back', onclick: () => navigate('#/') }, icon('chevronLeft'), 'Home')),
-    h('h1', {}, 'Backup'),
+    h('div', { class: 'inizia-tit' }, h('span', { class: 'gymtxt' }, 'Backup')),
     h('p', { class: 'txt mute' }, 'I tuoi dati stanno solo su questo telefono. Il backup è un file: salvalo in iCloud Drive dal foglio di condivisione.'),
     h('p', { class: 'txt', style: 'color:var(--yellow)' }, last ? `Ultimo backup: ${formatDate(last.slice(0, 10))}` : 'Nessun backup fatto finora.'),
     h('div', { class: 'row2' }, h('button', { class: 'btn-solid', onclick: async () => {
@@ -49,7 +50,7 @@ export const renderBackup = async ({ db, navigate }) => {
   function devBox() {
     if (!isDevHost()) return null;
     return h('div', {},
-      h('h2', {}, 'Per provare'),
+      h('h2', { class: 'gymtxt' }, 'Per provare'),
       h('p', { class: 'txt mute' }, 'Dati di prova inventati (Full body 1 e 2, con qualche allenamento). Sostituiscono tutto quello che c\'è ora.'),
       h('div', { class: 'row2' }, h('button', { class: 'btn-line', onclick: async () => {
         const ok = await confirmBox('Caricare i dati di prova?', 'Sostituiscono TUTTI i dati di questa app con dati inventati.', 'Carica', 'btn-pink');
@@ -85,5 +86,10 @@ export const renderBackup = async ({ db, navigate }) => {
     }
   });
   el.append(input);
-  return el;
+  // Stessa grafica delle altre pagine: cielo con le stelle e frammenti di vetro dietro, bordi e scritte nel verde del tema.
+  const outer = h('div', {}, h('div', { class: 'home-cielo' }));
+  ripristinaVetri(outer);
+  outer.append(el);
+  document.body.classList.add('verde');
+  return { el: outer, destroy: () => document.body.classList.remove('verde') };
 };

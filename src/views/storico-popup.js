@@ -4,7 +4,7 @@ import { formatDate, formatKg, formatSet, isEntryDone, isSetDone, tonnage } from
 // Tutti gli allenamenti fatti di un esercizio, in quella scheda, dal più recente.
 export const openHistory = ({ schedaId, exercise, sessions }) => {
   const items = sessions
-    .filter((s) => s.schedaId === schedaId && s.endedAt != null)
+    .filter((s) => [].concat(schedaId).includes(s.schedaId) && s.endedAt != null)
     .sort((a, b) => (a.date === b.date ? b.startedAt - a.startedAt : a.date < b.date ? 1 : -1))
     .map((s) => ({ s, e: s.entries.find((x) => x.exerciseId === exercise.id && isEntryDone(x)) }))
     .filter((x) => x.e);

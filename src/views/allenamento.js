@@ -1,7 +1,7 @@
 import { h, icon, modal, confirmBox, toast, todayIso, mmss } from '../ui.js';
 import {
   formatDate, formatDuration, formatKg, formatSet, isEntryDone, summarize, isSetDone, lastBoxState, lastDone, newSession,
-  parseKg, tonnage, addSet, removeLastSet, trainingElapsedMs,
+  parseKg, tonnage, addSet, removeLastSet, trainingElapsedMs, historyIds,
 } from '../domain.js';
 import { createTimer, toSeconds } from '../timer.js';
 import { ringReal, unlockAudio, releaseAudio } from '../alarm.js';
@@ -17,7 +17,8 @@ const MIN_REST = 10;
 export const renderAllenamento = async ({ db, params, navigate }) => {
   const scheda0 = await db.get('schede', params.id);
   if (!scheda0) return h('p', { class: 'txt' }, 'Scheda non trovata.');
-  const [exList, allSessions] = await Promise.all([db.getAll('exercises'), db.getAll('sessions')]);
+  const [exList, allSessions, allSchede] = await Promise.all([db.getAll('exercises'), db.getAll('sessions'), db.getAll('schede')]);
+  const hist = historyIds(scheda0, allSchede);   // la scheda e, se è nata da un'altra, quelle da cui discende (storico condiviso)
   const exById = new Map(exList.map((e) => [e.id, e]));
   const root = h('div', {});
   const cleanup = [];
@@ -32,7 +33,7 @@ export const renderAllenamento = async ({ db, params, navigate }) => {
   const closed = allSessions.filter((s) => s.endedAt != null);
 
   const begin = (session, isNew) => {
-    root.replaceChildren(workout({ db, scheda: scheda0, session, isNew, exById, closed, allSessions, navigate, cleanup }));
+    root.replaceChildren(workout({ db, scheda: scheda0, session, isNew, exById, closed, allSessions, hist, navigate, cleanup }));
     enableKeepAwake();
   };
 
@@ -48,17 +49,17 @@ export const renderAllenamento = async ({ db, params, navigate }) => {
         h('button', { class: 'btn-pink', onclick: async () => {
           if (await confirmBox('Scartare?', 'L\'allenamento non terminato verrà cancellato e ne inizierai uno nuovo.', 'Scarta', 'btn-pink')) {
             await db.del('sessions', draft.id);
-            begin(newSession(scheda0, closed, todayIso(), Date.now()), true);
+            begin(newSession(scheda0, closed, todayIso(), Date.now(), hist), true);
           }
         } }, 'Scarta'),
         h('button', { class: 'btn-solid', onclick: () => begin(draft, false) }, 'Riprendi')));
   } else {
-    begin(newSession(scheda0, closed, todayIso(), Date.now()), true);
+    begin(newSession(scheda0, closed, todayIso(), Date.now(), hist), true);
   }
   return { el: outer, destroy };
 };
 
-const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessions, navigate, cleanup }) => {
+const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessions, hist, navigate, cleanup }) => {
   let scheda = scheda0;
   let saved = !isNew;
   // Si riparte dall'esercizio in cui si era rimasti; se non c'è, dal primo da fare.
@@ -226,7 +227,7 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
     await persist();
     await persistScheda();
     // Riepilogo: confronto con l'allenamento precedente di questa scheda (le sessioni chiuse caricate all'inizio).
-    showSummary(summarize(session, closed), scheda.name, session.date, navigate, exById);
+    showSummary(summarize(session, closed, hist), scheda.name, session.date, navigate, exById);
   };
 
   const closedRow = (entry, idx) => {
@@ -238,8 +239,8 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
 
   const openCard = (entry, idx) => {
     const ex = exById.get(entry.exerciseId) ?? { id: entry.exerciseId, name: '?', muscleTarget: '' };
-    const box = lastBoxState(closed, scheda.id, ex.id);
-    const ld = lastDone(closed, scheda.id, ex.id);
+    const box = lastBoxState(closed, hist, ex.id);
+    const ld = lastDone(closed, hist, ex.id);
 
     const todayTon = h('b', {}, '');
     const refreshTon = () => { todayTon.textContent = `${formatKg(tonnage(entry.sets))} kg`; updateTotals(); };
@@ -257,7 +258,7 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
           const c = last.classList.toggle('collapsed');
           if (c) collapsedLast.add(ex.id); else collapsedLast.delete(ex.id);
         } }, h('span', { class: 'tt' }, "L'ultimo allenamento", h('br'), ` del ${formatDate(box.date)}`, ld?.entry.mode ? [h('br'), h('b', { class: 'lmodo' }, ld.entry.mode)] : null), h('span', { class: 'fold' }, icon('chevronDown'))),
-        h('button', { class: 'hist-btn', onclick: () => openHistory({ schedaId: scheda.id, exercise: ex, sessions: allSessions }) },
+        h('button', { class: 'hist-btn', onclick: () => openHistory({ schedaId: hist, exercise: ex, sessions: allSessions }) },
           'Storico', icon('chevronDown'))),
         h('div', { class: 'chips' }, box.sets.filter(isSetDone).map((s) =>
           h('span', { class: 'chip' }, h('small', {}, 'reps'), formatSet(s.reps, s.kg), h('small', {}, 'kg')))));

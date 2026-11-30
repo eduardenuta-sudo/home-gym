@@ -1,5 +1,5 @@
 import { h, icon, confirmBox, todayIso } from '../ui.js';
-import { formatDate, lastSession, lastCompleteSession, closedAloneText, archiveScheda } from '../domain.js';
+import { formatDate, lastSession, lastCompleteSession, closedAloneText, archiveScheda, historyIds } from '../domain.js';
 import { ripristinaVetri } from '../intro.js';
 
 // Sotto il nome della scheda: l'ultimo allenamento; se è stato chiuso da solo per inattività, lo dice e aggiunge l'ultimo completo.
@@ -20,15 +20,16 @@ export const renderInizia = async ({ db, navigate }) => {
   el.append(
     h('div', { class: 'topbar' }, h('button', { class: 'back', onclick: () => navigate('#/') }, icon('chevronLeft'), 'Home')),
     h('div', { class: 'hero-inizia' }, h('img', { src: 'img/inizia-gym.png', alt: '', width: 708, height: 760 })),
-    h('div', { class: 'inizia-tit' }, h('span', { class: 'gymtxt' }, 'Quale scheda?')));
+    h('div', { class: 'inizia-tit' }, h('span', { class: 'gymtxt' }, 'Scegli scheda')));
   if (active.length === 0) {
     el.append(h('p', { class: 'txt mute' }, 'Non hai schede attive. Creane una dalla home, oppure riattivala dall\'archivio.'));
   }
   for (const s of active) {
-    const last = lastSession(sessions, s.id);
+    const hist = historyIds(s, schede);   // se la scheda è nata da un'altra, ne mostra anche gli allenamenti
+    const last = lastSession(sessions, hist);
     const b = h('button', { class: 'btn3d scheda3d' },
       h('span', { class: 'gymtxt' }, s.name),
-      h('span', { class: 's' }, ...righe(last, lastCompleteSession(sessions, s.id))));
+      h('span', { class: 's' }, ...righe(last, lastCompleteSession(sessions, hist))));
     // Il pulsante si abbassa e solo dopo si cambia schermata, come nella Home.
     b.addEventListener('click', () => { b.classList.add('premuto'); setTimeout(() => navigate(`#/allenamento/${encodeURIComponent(s.id)}`), 260); });
     const arch = h('button', { class: 'mini-btn arch-btn', onclick: async () => {

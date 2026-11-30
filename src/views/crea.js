@@ -1,38 +1,54 @@
 import { h, icon, modal, confirmBox, todayIso, uid } from '../ui.js';
 import { archiveScheda } from '../domain.js';
 import { openHistory } from './storico-popup.js';
+import { ripristinaVetri } from '../intro.js';
 
 const NEW_ITEM = { setCount: 4, restSec: 90, hidden: false };
 
-// Crea una scheda nuova (#/crea) o modifica una esistente (#/modifica/:id).
+// Crea una scheda nuova (#/crea), modifica una esistente (#/modifica/:id) o salva come nuova una scheda partendo da una archiviata (#/copia/:id).
 export const renderCrea = async ({ db, params, navigate }) => {
   const [exList, schede, sessions] = await Promise.all([db.getAll('exercises'), db.getAll('schede'), db.getAll('sessions')]);
   const exById = new Map(exList.map((e) => [e.id, e]));
-  const editing = params.id ? schede.find((s) => s.id === params.id) : null;
-  if (params.id && !editing) return h('p', { class: 'txt' }, 'Scheda non trovata.');
+  const source = params.id ? schede.find((s) => s.id === params.id) : null;
+  if (params.id && !source) return h('p', { class: 'txt' }, 'Scheda non trovata.');
+  const copying = !!params.copy;   // parte dagli esercizi di una scheda archiviata e si salva come scheda nuova: l'originale non cambia
+  const editing = copying ? null : source;
 
-  let name = editing?.name ?? '';
-  let items = editing ? editing.items.map((i) => ({ ...i })) : [];
-  const el = h('div', {});
+  let name = editing?.name ?? (copying ? `${source.name} (copia)` : '');
+  let items = editing ? editing.items.map((i) => ({ ...i })) : copying ? source.items.filter((i) => !i.hidden).map((i, k) => ({ ...i, order: k + 1 })) : [];
+  const el = h('div', { class: 'crea' });
+  document.body.classList.add('verde');   // verde del tema (bordi e ombre), come le altre schermate
+  const destroy = () => document.body.classList.remove('verde');
 
   const hasHistory = (exerciseId) =>
     editing && sessions.some((s) => s.schedaId === editing.id && s.entries.some((e) => e.exerciseId === exerciseId));
 
+  // Toccando il nome si azzera subito e si scrive quello nuovo; se si esce senza scrivere, torna quello di prima.
+  const nameInput = () => {
+    let typed = false;
+    const inp = h('input', { class: 'input', value: name, placeholder: 'Es. Full body 3, Petto e bicipiti', 'aria-label': 'Nome della scheda', oninput: (e) => { typed = true; name = e.target.value; } });
+    inp.addEventListener('focus', () => { typed = false; inp.value = ''; });
+    inp.addEventListener('blur', () => { if (!typed) inp.value = name; });
+    return inp;
+  };
+
   const draw = () => {
-    el.replaceChildren(
-      h('div', { class: 'topbar' }, h('button', { class: 'back', onclick: () => navigate('#/') }, icon('chevronLeft'), 'Home')),
-      h('div', { class: 'cap' }, editing ? 'Modifica scheda' : 'Nuova scheda'),
-      h('h1', {}, editing ? name : 'Crea nuove schede'),
+    // replaceChildren(null) scriverebbe la parola "null" nella pagina: le parti vuote si tolgono.
+    el.replaceChildren(...[
+      h('div', { class: 'topbar' }, h('button', { class: 'back', onclick: () => navigate(copying ? `#/visualizza/${encodeURIComponent(source.id)}` : '#/') }, icon('chevronLeft'), copying ? 'Scheda' : 'Home'),
+        copying ? h('button', { class: 'back', onclick: () => navigate('#/') }, 'Home') : null),   // dalla copia si torna alla Home in un tocco
+      h('div', { class: 'inizia-tit' }, h('span', { class: 'gymtxt' }, editing ? 'Modifica scheda' : copying ? 'Nuova scheda' : 'Crea nuove schede')),
+      editing || copying ? h('p', { class: 'txt mute crea-sub' }, copying ? `Parte da «${source.name}»` : name) : null,
       h('label', { class: 'cap' }, 'Nome della scheda'),
-      h('input', { class: 'input', value: name, placeholder: 'Es. Full body 3, Petto e bicipiti', oninput: (e) => { name = e.target.value; } }),
-      h('h2', {}, 'Esercizi'),
+      nameInput(),
+      h('h2', { class: 'gymtxt' }, 'Esercizi'),
       ...items.filter((i) => !i.hidden).map((it, idx, vis) => exerciseRow(it, idx, vis.length)),
       addExerciseBox(),
       removedBox(),
-      h('div', { class: 'row2' }, h('button', { class: 'btn-solid', onclick: review }, 'Salva scheda')),
+      h('div', { class: 'row2' }, h('button', { class: 'btn-solid', onclick: review }, copying ? 'Salva come nuova scheda' : 'Salva scheda')),
       editing ? h('div', { class: 'row2' }, h('button', { class: 'btn-pink', onclick: finish }, 'Scheda finita (archivia)')) : null,
-      !editing ? existingList() : null,
-    );
+      !editing && !copying ? existingList() : null,
+    ].filter((x) => x != null));
   };
 
   // Esercizi tolti dalla scheda ma con storico: restano consultabili da qui.
@@ -40,7 +56,7 @@ export const renderCrea = async ({ db, params, navigate }) => {
     if (!editing) return null;
     const gone = items.filter((i) => i.hidden && hasHistory(i.exerciseId));
     if (gone.length === 0) return null;
-    return h('div', {}, h('h2', {}, 'Esercizi tolti'),
+    return h('div', {}, h('h2', { class: 'gymtxt' }, 'Esercizi tolti'),
       ...gone.map((it) => {
         const ex = exById.get(it.exerciseId);
         return h('div', { class: 'list-row' }, h('div', { class: 'nm' }, ex?.name ?? '?'),
@@ -145,13 +161,13 @@ export const renderCrea = async ({ db, params, navigate }) => {
     if (!name.trim()) return alertBox('Dai un nome alla scheda.');
     if (vis.length === 0) return alertBox('Aggiungi almeno un esercizio.');
     const ok = await confirmBox(
-      editing ? 'Salvare le modifiche?' : 'Salvare la scheda?',
+      editing ? 'Salvare le modifiche?' : copying ? 'Salvare come nuova scheda?' : 'Salvare la scheda?',
       `${name.trim()}: ${vis.map((i) => exById.get(i.exerciseId)?.name).join(' · ')}`, 'Salva');
     if (!ok) return;
     const ordered = items.map((i, k) => ({ ...i, order: k + 1 }));
     const scheda = editing
       ? { ...editing, name: name.trim(), items: ordered }
-      : { id: uid('sc'), name: name.trim(), createdAt: todayIso(), status: 'active', lastTrainedAt: null, pauses: [], items: ordered };
+      : { id: uid('sc'), name: name.trim(), createdAt: todayIso(), status: 'active', lastTrainedAt: null, pauses: [], items: ordered, ...(copying ? { parentId: source.id } : {}) };   // parentId: la nuova scheda eredita storico e valori di quella da cui nasce
     await db.put('schede', scheda);
     navigate('#/inizia');
   };
@@ -167,11 +183,15 @@ export const renderCrea = async ({ db, params, navigate }) => {
   const existingList = () => {
     const active = schede.filter((s) => s.status === 'active');
     if (!active.length) return null;
-    return h('div', {}, h('h2', {}, 'Modifica una scheda esistente'),
+    return h('div', {}, h('h2', { class: 'gymtxt' }, 'Modifica una scheda esistente'),
       ...active.map((s) => h('div', { class: 'list-row' }, h('div', { class: 'nm' }, s.name),
         h('button', { class: 'mini-btn', onclick: () => navigate(`#/modifica/${encodeURIComponent(s.id)}`) }, 'Modifica'))));
   };
 
   draw();
-  return el;
+  // Stessa grafica delle altre pagine: cielo con le stelle e frammenti di vetro dietro.
+  const outer = h('div', {}, h('div', { class: 'home-cielo' }));
+  ripristinaVetri(outer);
+  outer.append(el);
+  return { el: outer, destroy };
 };

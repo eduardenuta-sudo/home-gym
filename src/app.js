@@ -4,6 +4,7 @@ import { renderInizia } from './views/inizia.js';
 import { renderAllenamento } from './views/allenamento.js';
 import { renderCrea } from './views/crea.js';
 import { renderArchivio } from './views/archivio.js';
+import { renderVisualizza } from './views/visualizza.js';
 import { renderBackup } from './views/backup.js';
 import { h, toast } from './ui.js';
 import { chiudiScadute } from './autochiusura.js';
@@ -14,7 +15,9 @@ const routes = [
   [/^#\/riprendi\/(.+)$/, renderAllenamento, ['id'], { resume: true }],
   [/^#\/crea$/, renderCrea],
   [/^#\/modifica\/(.+)$/, renderCrea, ['id']],
+  [/^#\/copia\/(.+)$/, renderCrea, ['id'], { copy: true }],
   [/^#\/archivio$/, renderArchivio],
+  [/^#\/visualizza\/(.+)$/, renderVisualizza, ['id']],
   [/^#\/backup$/, renderBackup],
 ];
 

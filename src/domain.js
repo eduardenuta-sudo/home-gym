@@ -29,9 +29,18 @@ export const tonnage = (sets) =>
 
 export const formatKg = (n) => String(n).replace('.', ',');
 
+// Scheda e, se è stata salvata come nuova partendo da un'altra (parentId), le schede da cui discende: ne condivide lo storico.
+export const historyIds = (scheda, schede) => {
+  const ids = [scheda.id];
+  let cur = scheda;
+  while (cur?.parentId && !ids.includes(cur.parentId)) { ids.push(cur.parentId); cur = schede.find((x) => x.id === cur.parentId); }
+  return ids;
+};
+
+// `schedaId` può essere un id o un elenco di id (scheda + schede da cui discende, vedi historyIds).
 const closedSessions = (sessions, schedaId) =>
   sessions
-    .filter((s) => s.schedaId === schedaId && s.endedAt != null)
+    .filter((s) => [].concat(schedaId).includes(s.schedaId) && s.endedAt != null)
     .sort((a, b) => (a.date === b.date ? b.startedAt - a.startedAt : a.date < b.date ? 1 : -1));
 
 export const lastSession = (sessions, schedaId) => closedSessions(sessions, schedaId)[0] ?? null;
@@ -93,10 +102,10 @@ export const closedAloneText = (s) => {
   return `chiuso da solo dopo ${min === 1 ? '1 minuto' : `${min} minuti`}`;
 };
 
-export const newSession = (scheda, sessions, today, now) => {
+export const newSession = (scheda, sessions, today, now, historyOf = scheda.id) => {
   const items = scheda.items.filter((i) => !i.hidden).sort((a, b) => a.order - b.order);
   const entries = items.map((item) => {
-    const ld = lastDone(sessions, scheda.id, item.exerciseId);
+    const ld = lastDone(sessions, historyOf, item.exerciseId);
     const sets = Array.from({ length: item.setCount }, (_, i) => ({ reps: null, kg: null, ...(ld ? proposedSet(ld.entry, i) : {}) }));
     return { exerciseId: item.exerciseId, sets, note: '', restSec: item.restSec, mode: ld?.entry.mode ?? '' }; // modalità: parte da quella dell'ultima volta
   });
@@ -140,7 +149,7 @@ const SAME_BAND_PCT = 2; // entro ±2% il tonnellaggio è "stabile"
 // Riepilogo di fine allenamento e giudizio rispetto agli allenamenti passati della stessa scheda (`history` = sessioni chiuse).
 // Ogni esercizio fatto oggi si confronta con l'ULTIMA VOLTA in cui è stato fatto davvero (anche se in un allenamento chiuso da solo
 // con pochi esercizi); quelli mai fatti prima restano fuori dal confronto. Il tempo si confronta con l'ultimo allenamento completo.
-export const summarize = (session, history = []) => {
+export const summarize = (session, history = [], historyOf = session.schedaId) => {
   const doneEntries = session.entries.filter(isEntryDone);
   const tonnageOf = (entries) => entries.reduce((t, e) => t + tonnage(e.sets), 0);
   const setsOf = (entries) => entries.reduce((n, e) => n + e.sets.filter(isSetDone).length, 0);
@@ -153,10 +162,10 @@ export const summarize = (session, history = []) => {
     compare: null,
   };
   const past = (history ?? []).filter((x) => x.id !== session.id);
-  if (closedSessions(past, session.schedaId).length === 0) return result;
+  if (closedSessions(past, historyOf).length === 0) return result;
 
   // Volte passate in cui l'esercizio è stato fatto davvero, dalla più recente: [0] = ultima volta, [1] = quella prima.
-  const hitsOf = (exerciseId) => closedSessions(past, session.schedaId)
+  const hitsOf = (exerciseId) => closedSessions(past, historyOf)
     .map((x) => ({ date: x.date, entry: x.entries.find((e) => e.exerciseId === exerciseId && isEntryDone(e)) }))
     .filter((x) => x.entry);
   const pairsAt = (k) => doneEntries.map((e) => ({ cur: e, hit: hitsOf(e.exerciseId)[k] })).filter((p) => p.hit);
@@ -166,7 +175,7 @@ export const summarize = (session, history = []) => {
   const pct = prevT > 0 ? ((curT - prevT) / prevT) * 100 : null;
   let verdict = null;
   if (pairs.length > 0 && pct != null) verdict = pct > SAME_BAND_PCT ? 'better' : pct < -SAME_BAND_PCT ? 'worse' : 'same';
-  const full = lastCompleteSession(past, session.schedaId);
+  const full = lastCompleteSession(past, historyOf);
   result.compare = {
     verdict,
     commonExercises: pairs.length,
@@ -196,7 +205,7 @@ export const summarize = (session, history = []) => {
   };
   result.compare.baselines = [0, 1].map(baselineAt).filter(Boolean);
   // Il tempo si confronta con gli ultimi due allenamenti completi (non chiusi da soli, con durata nota).
-  result.compare.durations = closedSessions(past, session.schedaId).filter((x) => !x.autoClosed && durationOf(x) > 0).slice(0, 2)
+  result.compare.durations = closedSessions(past, historyOf).filter((x) => !x.autoClosed && durationOf(x) > 0).slice(0, 2)
     .map((x) => ({ date: x.date, sec: durationOf(x), deltaSec: result.durationSec - durationOf(x) }));
   return result;
 };
