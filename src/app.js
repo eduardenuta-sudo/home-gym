@@ -6,8 +6,11 @@ import { renderCrea } from './views/crea.js';
 import { renderArchivio } from './views/archivio.js';
 import { renderVisualizza } from './views/visualizza.js';
 import { renderBackup } from './views/backup.js';
+import { renderProgressi } from './views/progressi.js';
+import { renderEsercizio } from './views/esercizio.js';
 import { h, toast } from './ui.js';
 import { chiudiScadute } from './autochiusura.js';
+import { navigate } from './rotta.js';
 
 const routes = [
   [/^#\/inizia$/, renderInizia],
@@ -19,9 +22,14 @@ const routes = [
   [/^#\/archivio$/, renderArchivio],
   [/^#\/visualizza\/(.+)$/, renderVisualizza, ['id']],
   [/^#\/backup$/, renderBackup],
+  [/^#\/progressi$/, renderProgressi],
+  [/^#\/esercizio\/(.+)$/, renderEsercizio, ['id']],
 ];
 
-export const navigate = (hash) => { location.hash = hash; };
+
+// Immagini delle aperture delle altre pagine, chieste appena la prima schermata è pronta e tenute lì: al tocco non si aspetta la rete.
+let pronte = [];
+const preparaImmagini = () => { pronte = ['img/inizia-gym.png', 'img/inizia-gym-sagoma.png', 'img/archivio-gym.png', 'img/archivio-gym-sagoma.png', 'img/crea-gym.png', 'img/crea-gym-sagoma.png', 'img/progressi-gym.png', 'img/progressi-gym-sagoma.png', 'img/backup-gym.png', 'img/backup-gym-sagoma.png'].map((src) => Object.assign(new Image(), { src })); };
 
 let current = null;
 
@@ -75,12 +83,14 @@ const start = async () => {
       if (m) { view = fn; names.forEach((n, i) => { params[n] = decodeURIComponent(m[i + 1]); }); Object.assign(params, extra); break; }
     }
     try {
-      const out = await view({ db, params, navigate });
+      const out = await view({ db, params, navigate: (h) => navigate(h) });
       current = out?.el ? out : { el: out };
       const swap = () => { root.replaceChildren(current.el); window.scrollTo(0, 0); };
       // Cambio di schermata morbido: la nuova entra sfumando sopra la vecchia (View Transitions, iOS 18+), senza scatti.
       // Dove non c'è, la nuova schermata entra comunque con la sua animazione.
-      if (document.startViewTransition && root.firstChild && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (current.el.classList?.contains('intro')) {
+        swap();   // la pagina ha la sua apertura: si cambia di colpo, senza dissolvenze che la ritardano
+      } else if (document.startViewTransition && root.firstChild && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         await document.startViewTransition(swap).updateCallbackDone.catch(() => {});
       } else {
         swap();
@@ -94,6 +104,7 @@ const start = async () => {
   window.addEventListener('unhandledrejection', (e) => showError(root, e.reason));
   window.addEventListener('hashchange', render);
   await render();
+  preparaImmagini();
   chiusi.forEach((t) => toast(t, 'OK', null, 8000));
 
   // Con l'app già aperta si controlla SOLO al rientro (dopo il blocco del telefono o un altro programma): mai mentre la si sta guardando.

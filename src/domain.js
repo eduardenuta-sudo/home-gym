@@ -1,4 +1,6 @@
 // Logica pura dell'app: niente DOM, niente database.
+import { BODYWEIGHT_KG, effectiveKg, isSetDone, performance, judge, sessionVerdict, mergeEntries } from './forza.js';
+export { BODYWEIGHT_KG, effectiveKg, isSetDone };
 
 export const parseKg = (text) => {
   if (text == null) return null;
@@ -10,10 +12,6 @@ export const parseKg = (text) => {
 
 const fmtNum = (n) => String(n).replace('.', ',');
 
-// Corpo libero: senza kg il peso è 1, così c'è comunque un valore (reps x 1) per la progressione.
-export const BODYWEIGHT_KG = 1;
-export const effectiveKg = (set) => set.kg ?? BODYWEIGHT_KG;
-
 export const formatSet = (reps, kg) => `${reps}x${fmtNum(kg ?? BODYWEIGHT_KG)}`;
 
 export const formatDate = (iso) => {
@@ -21,7 +19,6 @@ export const formatDate = (iso) => {
   return `${d}/${m}/${y}`;
 };
 
-export const isSetDone = (set) => set != null && set.reps != null && Number.isFinite(set.reps);
 export const isEntryDone = (entry) => entry.sets.some(isSetDone);
 
 export const tonnage = (sets) =>
@@ -44,7 +41,7 @@ const closedSessions = (sessions, schedaId) =>
     .sort((a, b) => (a.date === b.date ? b.startedAt - a.startedAt : a.date < b.date ? 1 : -1));
 
 export const lastSession = (sessions, schedaId) => closedSessions(sessions, schedaId)[0] ?? null;
-// Ultimo allenamento chiuso dall'utente (non dalla chiusura automatica per inattività).
+// Ultimo allenamento chiuso a mano (non dalla chiusura automatica per inattività).
 export const lastCompleteSession = (sessions, schedaId) => closedSessions(sessions, schedaId).find((s) => !s.autoClosed) ?? null;
 
 export const lastDone = (sessions, schedaId, exerciseId) => {
@@ -68,7 +65,7 @@ export const lastBoxState = (sessions, schedaId, exerciseId) => {
   return { kind: 'done', date: ld.session.date, sets: ld.entry.sets };
 };
 
-// Valori proposti (in grigio) per la serie i di un esercizio: quelli previsti con le freccette (reps e kg) nell'ultima
+// Valori proposti (in grigio) per la serie i di un esercizio: quelli che si sono previsti con le freccette (reps e kg) nell'ultima
 // volta in cui l'ha fatto; dove non ha previsto niente, quelli dell'ultima volta.
 export const proposedSet = (lastEntry, i) => {
   const s = lastEntry.sets[i];
@@ -144,8 +141,6 @@ export const formatDuration = (sec) => {
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
 };
 
-const SAME_BAND_PCT = 2; // entro ±2% il tonnellaggio è "stabile"
-
 // Riepilogo di fine allenamento e giudizio rispetto agli allenamenti passati della stessa scheda (`history` = sessioni chiuse).
 // Ogni esercizio fatto oggi si confronta con l'ULTIMA VOLTA in cui è stato fatto davvero (anche se in un allenamento chiuso da solo
 // con pochi esercizi); quelli mai fatti prima restano fuori dal confronto. Il tempo si confronta con l'ultimo allenamento completo.
@@ -173,18 +168,24 @@ export const summarize = (session, history = [], historyOf = session.schedaId) =
   const curT = tonnageOf(pairs.map((p) => p.cur));
   const prevT = tonnageOf(pairs.map((p) => p.prev));
   const pct = prevT > 0 ? ((curT - prevT) / prevT) * 100 : null;
-  let verdict = null;
-  if (pairs.length > 0 && pct != null) verdict = pct > SAME_BAND_PCT ? 'better' : pct < -SAME_BAND_PCT ? 'worse' : 'same';
+  // Giudizio: stesso calcolo di Progressi, ogni esercizio contro l'ultima volta fatta nella stessa modalità.
+  const judged = mergeEntries(doneEntries).flatMap((cur) => {
+    for (const x of closedSessions(past, historyOf)) {
+      const hit = mergeEntries(x.entries).find((e) => e.exerciseId === cur.exerciseId && (e.mode ?? '') === (cur.mode ?? '') && isEntryDone(e));
+      if (hit) return [judge(performance(cur.sets), performance(hit.sets))];
+    }
+    return [];
+  });
   const full = lastCompleteSession(past, historyOf);
   result.compare = {
-    verdict,
-    commonExercises: pairs.length,
+    verdict: sessionVerdict(judged),
+    commonExercises: judged.length,
     tonnagePct: pct,
     tonnageDelta: Math.round((curT - prevT) * 100) / 100,
     setsDelta: setsOf(pairs.map((p) => p.cur)) - setsOf(pairs.map((p) => p.prev)),
     durationDelta: full && durationOf(full) > 0 ? result.durationSec - durationOf(full) : null, // storico importato: durata ignota
-    improved: pairs.filter((p) => tonnage(p.cur.sets) > tonnage(p.prev.sets)).length,
-    worsened: pairs.filter((p) => tonnage(p.cur.sets) < tonnage(p.prev.sets)).length,
+    improved: judged.filter((r) => r.verdict === 'better').length,
+    worsened: judged.filter((r) => r.verdict === 'worse').length,
   };
   // Confronti per la schermata di riepilogo: con l'ultima volta e con quella prima, ognuno sui soli esercizi che hanno quella volta.
   const round2 = (n) => Math.round(n * 100) / 100;

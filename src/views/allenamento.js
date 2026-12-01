@@ -10,6 +10,7 @@ import { wheel } from '../wheel.js';
 import { enableKeepAwake, disableKeepAwake } from '../keep-awake.js';
 import { openHistory } from './storico-popup.js';
 import { ripristinaVetri } from '../intro.js';
+import { openExerciseProgress } from './esercizio.js';
 
 const DAYS = ['Domenica', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'];
 const MIN_REST = 10;
@@ -33,7 +34,7 @@ export const renderAllenamento = async ({ db, params, navigate }) => {
   const closed = allSessions.filter((s) => s.endedAt != null);
 
   const begin = (session, isNew) => {
-    root.replaceChildren(workout({ db, scheda: scheda0, session, isNew, exById, closed, allSessions, hist, navigate, cleanup }));
+    root.replaceChildren(workout({ db, scheda: scheda0, session, isNew, exById, closed, allSessions, allSchede, hist, navigate, cleanup }));
     enableKeepAwake();
   };
 
@@ -59,7 +60,7 @@ export const renderAllenamento = async ({ db, params, navigate }) => {
   return { el: outer, destroy };
 };
 
-const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessions, hist, navigate, cleanup }) => {
+const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessions, allSchede, hist, navigate, cleanup }) => {
   let scheda = scheda0;
   let saved = !isNew;
   // Si riparte dall'esercizio in cui si era rimasti; se non c'è, dal primo da fare.
@@ -499,8 +500,13 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
     const card = h('div', { class: 'card' },
       h('div', { class: 'hd', role: 'button', tabindex: '0', 'aria-expanded': 'true', 'aria-label': 'Chiudi l\'esercizio', onclick: () => { activeIdx = -1; if (saved) persist(); render(); } }, h('span', {}, `${idx + 1} · ${ex.name}`), h('small', {}, (ex.muscleTarget || '').split('(')[0].trim().toUpperCase())),
       h('div', { class: 'bd' },
-        h('button', { class: 'modo-btn', 'aria-label': 'Scegli la modalità dell\'esercizio', onclick: () => chooseMode(entry, ex) },
-          h('span', { class: 'ml' }, 'MODALITÀ'), h('b', {}, entry.mode || 'scegli'), icon('chevronDown')),
+        h('div', { class: 'modo-fila' },
+          h('button', { class: 'modo-btn', 'aria-label': 'Scegli la modalità dell\'esercizio', onclick: () => chooseMode(entry, ex) },
+            h('span', { class: 'ml' }, 'MODALITÀ'), h('b', {}, entry.mode || 'scegli'), icon('chevronDown')),
+          // Finestra, non cambio di schermata: allenamento e timer restano dove sono.
+          h('button', { class: 'modo-btn prog-btn', onclick: () => openExerciseProgress(
+            { exercise: ex, sessions: [...closed, session], schede: allSchede.map((s) => (s.id === scheda.id ? scheda : s)), schedaId: scheda.id, mode: entry.mode ?? '' },
+            { onClose: scrollToExercise }) }, h('span', { class: 'ml' }, 'PROGRESSI'))),
         last,
         setsBox,
         h('div', { class: 'tons' },
@@ -717,14 +723,14 @@ const showSummary = (sum, name, date, navigate, exById) => {
     v
       ? h('div', { class: `verdict ${v.cls}` }, icon(v.icon), h('div', {}, h('b', {}, v.title), h('span', {}, v.text)))
       : h('div', { class: 'verdict v-none' }, h('div', {}, h('b', {}, c ? 'Nessun confronto' : 'Primo allenamento'),
-        h('span', {}, c ? 'Nessuno di questi esercizi era stato fatto prima.' : 'È il primo di questa scheda: dal prossimo vedrai il confronto.'))),
+        h('span', {}, c ? 'Nessun esercizio da confrontare con la stessa modalità.' : 'È il primo di questa scheda: dal prossimo vedrai il confronto.'))),
     h('div', { class: 'sum-grid' },
       statRow('Tempo', formatDuration(sum.durationSec), du.map((d) => ({ text: signedDuration(d.deltaSec), delta: d.deltaSec, date: d.date })), ratio(du[0]?.deltaSec, du[0]?.sec), true),
       statRow('Tonnellaggio', `${String(sum.tonnage).replace('.', ',')} kg`, bl.map((b) => ({ text: signed(b.tonnageDelta, ' kg'), delta: b.tonnageDelta, date: b.date })), ratio(bl[0]?.tonnageDelta, bl[0]?.tonnagePrev), false),
       statRow('Serie fatte', String(sum.sets), bl.map((b) => ({ text: signed(b.setsDelta), delta: b.setsDelta, date: b.date })), ratio(bl[0]?.setsDelta, bl[0]?.setsPrev), false, extraText(bl[0]))),
     c && c.verdict
       ? h('p', { class: 'sum-note' },
-        `Confronto su ${c.commonExercises} esercizi, ognuno con l'ultima volta in cui l'avevi fatto: ${signed(Math.round(c.tonnagePct * 10) / 10, '%')} di tonnellaggio. In miglioramento: ${c.improved}, in calo: ${c.worsened}.`)
+        `Confronto su ${c.commonExercises === 1 ? '1 esercizio' : `${c.commonExercises} esercizi`}, ognuno con l'ultima volta nella stessa modalità. In miglioramento: ${c.improved}, in calo: ${c.worsened}.`)
       : null);
   let closed = false;
   const go = () => { if (!closed) { closed = true; navigate('#/'); } };

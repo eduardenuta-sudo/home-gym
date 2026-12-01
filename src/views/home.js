@@ -37,9 +37,10 @@ export const renderHome = async ({ db, navigate }) => {
   const backupAlert = sessions.length > 0 && days > DAYS_ALERT;
 
   // Il pulsante si abbassa e solo dopo si cambia schermata: così l'animazione dello schiacciamento si vede sempre.
+  // Verso le pagine con l'apertura (Scegli scheda, Crea, Progressi, Archivio, Backup) l'attesa è minima: deve partire appena si tocca.
   const go = (btn, hash) => () => {
     btn.classList.add('premuto');
-    setTimeout(() => navigate(hash), 260);
+    setTimeout(() => navigate(hash), ['#/inizia', '#/crea', '#/progressi', '#/archivio', '#/backup'].includes(hash) ? 70 : 260);
   };
   const btn = (label, hash, extra = {}) => {
     const b = h('button', { class: 'btn3d', ...extra }, h('span', { class: 'gymtxt' }, label));
@@ -55,6 +56,7 @@ export const renderHome = async ({ db, navigate }) => {
   el.append(
     big('Inizia allenamento', '#/inizia'),
     big('Crea nuove schede', '#/crea'),
+    big('Progressi', '#/progressi'),
     small,
   );
   // Le immagini sono già pronte quando la Home compare: niente comparsa a pezzi.

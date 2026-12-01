@@ -1,7 +1,12 @@
 import { h, icon, modal, confirmBox, todayIso, uid } from '../ui.js';
 import { archiveScheda } from '../domain.js';
 import { openHistory } from './storico-popup.js';
-import { ripristinaVetri } from '../intro.js';
+import { playIntro, ripristinaVetri } from '../intro.js';
+
+const PETTO = [.614, .54];    // il petto nella figura (img/crea-gym.png)
+const VICINO = 19;            // ingrandimento di partenza della sagoma: lo schermo è tutto nero
+let introFatta = false;       // come nelle altre pagine: l'apertura parte una volta sola per avvio dell'app
+const riduciMoto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const NEW_ITEM = { setCount: 4, restSec: 90, hidden: false };
 
@@ -19,6 +24,11 @@ export const renderCrea = async ({ db, params, navigate }) => {
   const el = h('div', { class: 'crea' });
   document.body.classList.add('verde');   // verde del tema (bordi e ombre), come le altre schermate
   const destroy = () => document.body.classList.remove('verde');
+  // Figura e apertura solo creando una scheda nuova (non in modifica né in copia). Creata una volta: la pagina si ridisegna spesso.
+  const nuova = !editing && !copying;
+  const figura = nuova ? h('div', { class: 'hero-inizia' },
+    h('img', { class: 'fig', src: 'img/crea-gym.png', alt: '', width: 760, height: 783 }),
+    h('img', { class: 'sag', src: 'img/crea-gym-sagoma.png', alt: '', width: 760, height: 783 })) : null;
 
   const hasHistory = (exerciseId) =>
     editing && sessions.some((s) => s.schedaId === editing.id && s.entries.some((e) => e.exerciseId === exerciseId));
@@ -37,6 +47,7 @@ export const renderCrea = async ({ db, params, navigate }) => {
     el.replaceChildren(...[
       h('div', { class: 'topbar' }, h('button', { class: 'back', onclick: () => navigate(copying ? `#/visualizza/${encodeURIComponent(source.id)}` : '#/') }, icon('chevronLeft'), copying ? 'Scheda' : 'Home'),
         copying ? h('button', { class: 'back', onclick: () => navigate('#/') }, 'Home') : null),   // dalla copia si torna alla Home in un tocco
+      figura,
       h('div', { class: 'inizia-tit' }, h('span', { class: 'gymtxt' }, editing ? 'Modifica scheda' : copying ? 'Nuova scheda' : 'Crea nuove schede')),
       editing || copying ? h('p', { class: 'txt mute crea-sub' }, copying ? `Parte da «${source.name}»` : name) : null,
       h('label', { class: 'cap' }, 'Nome della scheda'),
@@ -45,7 +56,7 @@ export const renderCrea = async ({ db, params, navigate }) => {
       ...items.filter((i) => !i.hidden).map((it, idx, vis) => exerciseRow(it, idx, vis.length)),
       addExerciseBox(),
       removedBox(),
-      h('div', { class: 'row2' }, h('button', { class: 'btn-solid', onclick: review }, copying ? 'Salva come nuova scheda' : 'Salva scheda')),
+      h('button', { class: 'btn3d crea-salva', onclick: review }, h('span', { class: 'gymtxt' }, copying ? 'Salva come nuova scheda' : 'Salva scheda')),
       editing ? h('div', { class: 'row2' }, h('button', { class: 'btn-pink', onclick: finish }, 'Scheda finita (archivia)')) : null,
       !editing && !copying ? existingList() : null,
     ].filter((x) => x != null));
@@ -139,7 +150,7 @@ export const renderCrea = async ({ db, params, navigate }) => {
       draw();
     };
 
-    const addBtn = h('button', { class: 'add', onclick: async () => {
+    const addBtn = h('button', { class: 'btn3d', onclick: async () => {
       const v = input.value.trim();
       if (!v) return;
       let ex = exList.find((e) => norm(e.name) === norm(v));
@@ -152,7 +163,7 @@ export const renderCrea = async ({ db, params, navigate }) => {
         exList.push(ex); exById.set(ex.id, ex);
       }
       add(ex);
-    } }, '＋ aggiungi esercizio');
+    } }, h('span', { class: 'gymtxt' }, 'Aggiungi esercizio'));
     return h('div', {}, input, sug, extra, h('div', { style: 'height:8px' }), addBtn);
   };
 
@@ -190,8 +201,14 @@ export const renderCrea = async ({ db, params, navigate }) => {
 
   draw();
   // Stessa grafica delle altre pagine: cielo con le stelle e frammenti di vetro dietro.
-  const outer = h('div', {}, h('div', { class: 'home-cielo' }));
-  ripristinaVetri(outer);
+  const apertura = nuova && !introFatta && !riduciMoto();
+  if (nuova) introFatta = true;
+  const outer = h('div', { class: apertura ? 'intro' : '' }, h('div', { class: 'home-cielo' }));
+  if (!apertura) ripristinaVetri(outer);
   outer.append(el);
+  if (apertura) {
+    await Promise.all([...outer.querySelectorAll('img')].map((i) => i.decode().catch(() => {})));
+    playIntro(outer, PETTO, VICINO);
+  }
   return { el: outer, destroy };
 };

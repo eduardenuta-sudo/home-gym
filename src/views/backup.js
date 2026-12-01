@@ -1,7 +1,12 @@
 import { h, icon, confirmBox, modal } from '../ui.js';
 import { buildBackup, parseBackup, toStoricoCsv } from '../backup.js';
 import { formatDate } from '../domain.js';
-import { ripristinaVetri } from '../intro.js';
+import { playIntro, ripristinaVetri } from '../intro.js';
+
+const PETTO = [.791, .494];   // il bicipite nella figura (img/backup-gym.png)
+const VICINO = 78;            // ingrandimento di partenza della sagoma: lo schermo è tutto nero
+let introFatta = false;       // come nelle altre pagine: l'apertura parte una volta sola per avvio dell'app
+const riduciMoto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const download = (name, text, type) => {
   const blob = new Blob([text], { type });
@@ -27,22 +32,27 @@ const isDevHost = () => /^(localhost|127\.|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01
 export const renderBackup = async ({ db, navigate }) => {
   const last = await db.getMeta('lastBackupAt');
   const msg = h('p', { class: 'txt' });
-  const el = h('div', {},
+  // Pulsante 3D come nelle altre pagine. L'azione parte subito nel tocco: su iPhone condivisione e scelta del file lo richiedono.
+  const tasto = (testo, azione) => h('button', { class: 'btn3d', onclick: azione }, h('span', { class: 'gymtxt' }, testo));
+  const el = h('div', { class: 'bk-corpo' },
     h('div', { class: 'topbar' }, h('button', { class: 'back', onclick: () => navigate('#/') }, icon('chevronLeft'), 'Home')),
+    h('div', { class: 'hero-inizia' },
+      h('img', { class: 'fig', src: 'img/backup-gym.png', alt: '', width: 760, height: 540 }),
+      h('img', { class: 'sag', src: 'img/backup-gym-sagoma.png', alt: '', width: 760, height: 540 })),   // solo il disegno nero: serve all'apertura
     h('div', { class: 'inizia-tit' }, h('span', { class: 'gymtxt' }, 'Backup')),
     h('p', { class: 'txt mute' }, 'I tuoi dati stanno solo su questo telefono. Il backup è un file: salvalo in iCloud Drive dal foglio di condivisione.'),
     h('p', { class: 'txt', style: 'color:var(--yellow)' }, last ? `Ultimo backup: ${formatDate(last.slice(0, 10))}` : 'Nessun backup fatto finora.'),
-    h('div', { class: 'row2' }, h('button', { class: 'btn-solid', onclick: async () => {
+    tasto('Esporta backup', async () => {
       const data = await db.exportAll();
       const iso = new Date().toISOString();
       const ok = await deliver(`allenamento-backup-${iso.slice(0, 10)}.json`, JSON.stringify(buildBackup(data, iso)), 'application/json');
       if (ok) { await db.setMeta('lastBackupAt', iso); msg.textContent = 'Backup esportato.'; }
-    } }, 'Esporta backup')),
-    h('div', { class: 'row2' }, h('button', { class: 'btn-line', onclick: () => input.click() }, 'Importa backup')),
-    h('div', { class: 'row2' }, h('button', { class: 'btn-line', onclick: async () => {
+    }),
+    tasto('Importa backup', () => input.click()),
+    tasto('Esporta CSV dello storico', async () => {
       const d = await db.exportAll();
       await deliver(`allenamento-storico-${new Date().toISOString().slice(0, 10)}.csv`, toStoricoCsv(d.sessions, d.exercises, d.schede), 'text/csv');
-    } }, 'Esporta CSV dello storico')),
+    }),
     devBox(),
     msg);
 
@@ -87,9 +97,13 @@ export const renderBackup = async ({ db, navigate }) => {
   });
   el.append(input);
   // Stessa grafica delle altre pagine: cielo con le stelle e frammenti di vetro dietro, bordi e scritte nel verde del tema.
-  const outer = h('div', {}, h('div', { class: 'home-cielo' }));
-  ripristinaVetri(outer);
+  const apertura = !introFatta && !riduciMoto();
+  introFatta = true;
+  const outer = h('div', { class: apertura ? 'intro' : '' }, h('div', { class: 'home-cielo' }));
+  if (!apertura) ripristinaVetri(outer);
   outer.append(el);
   document.body.classList.add('verde');
+  await Promise.all([...outer.querySelectorAll('img')].map((i) => i.decode().catch(() => {})));
+  if (apertura) playIntro(outer, PETTO, VICINO);
   return { el: outer, destroy: () => document.body.classList.remove('verde') };
 };

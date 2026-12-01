@@ -1,6 +1,11 @@
 import { h, icon, confirmBox, todayIso } from '../ui.js';
 import { formatDate, lastSession, lastCompleteSession, closedAloneText, archiveScheda, historyIds } from '../domain.js';
-import { ripristinaVetri } from '../intro.js';
+import { playIntro, ripristinaVetri } from '../intro.js';
+
+const PETTO = [.542, .497];   // il petto nella figura (img/inizia-gym.png)
+const VICINO = 14;            // ingrandimento di partenza della sagoma: lo schermo è tutto nero
+let introFatta = false;       // come nella Home: l'apertura parte una volta sola per avvio dell'app
+const riduciMoto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Sotto il nome della scheda: l'ultimo allenamento; se è stato chiuso da solo per inattività, lo dice e aggiunge l'ultimo completo.
 const righe = (last, complete) => {
@@ -15,11 +20,13 @@ export const renderInizia = async ({ db, navigate }) => {
   const [schede, sessions] = await Promise.all([db.getAll('schede'), db.getAll('sessions')]);
   const active = schede.filter((s) => s.status === 'active').sort((a, b) => a.name.localeCompare(b.name, 'it', { numeric: true }));
   // Stessa grafica della Home: cielo con le stelle, immagine con contorno verde, pulsanti 3D.
-  const el = h('div', {}, h('div', { class: 'home-cielo' }));
-  ripristinaVetri(el);   // i frammenti di vetro sparsi dietro, come nella Home
+  const el = h('div', { class: introFatta || riduciMoto() ? '' : 'intro' }, h('div', { class: 'home-cielo' }));
+  introFatta = true;
   el.append(
     h('div', { class: 'topbar' }, h('button', { class: 'back', onclick: () => navigate('#/') }, icon('chevronLeft'), 'Home')),
-    h('div', { class: 'hero-inizia' }, h('img', { src: 'img/inizia-gym.png', alt: '', width: 708, height: 760 })),
+    h('div', { class: 'hero-inizia' },
+      h('img', { class: 'fig', src: 'img/inizia-gym.png', alt: '', width: 716, height: 768 }),
+      h('img', { class: 'sag', src: 'img/inizia-gym-sagoma.png', alt: '', width: 716, height: 768 })),   // solo la sagoma nera: serve all'apertura
     h('div', { class: 'inizia-tit' }, h('span', { class: 'gymtxt' }, 'Scegli scheda')));
   if (active.length === 0) {
     el.append(h('p', { class: 'txt mute' }, 'Non hai schede attive. Creane una dalla home, oppure riattivala dall\'archivio.'));
@@ -40,5 +47,6 @@ export const renderInizia = async ({ db, navigate }) => {
     el.append(b, arch);
   }
   await Promise.all([...el.querySelectorAll('img')].map((i) => i.decode().catch(() => {})));
+  if (el.classList.contains('intro')) playIntro(el, PETTO, VICINO); else ripristinaVetri(el);   // dopo l'apertura i vetri restano sparsi dietro
   return el;
 };
