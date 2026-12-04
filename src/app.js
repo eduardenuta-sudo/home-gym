@@ -8,6 +8,7 @@ import { renderVisualizza } from './views/visualizza.js';
 import { renderBackup } from './views/backup.js';
 import { renderProgressi } from './views/progressi.js';
 import { renderEsercizio } from './views/esercizio.js';
+import { renderMuscoli } from './views/muscoli.js';
 import { h, toast } from './ui.js';
 import { chiudiScadute } from './autochiusura.js';
 import { navigate } from './rotta.js';
@@ -23,6 +24,8 @@ const routes = [
   [/^#\/visualizza\/(.+)$/, renderVisualizza, ['id']],
   [/^#\/backup$/, renderBackup],
   [/^#\/progressi$/, renderProgressi],
+  [/^#\/progressi\/(.+)$/, renderProgressi, ['gruppo']],
+  [/^#\/muscoli$/, renderMuscoli],
   [/^#\/esercizio\/(.+)$/, renderEsercizio, ['id']],
 ];
 

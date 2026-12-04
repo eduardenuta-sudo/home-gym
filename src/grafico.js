@@ -59,7 +59,9 @@ const STRATI = {
   tratteggio: [[5, 0.16], [2.2, 0.9]],
 };
 
-const disegnaSerie = ({ color, thin, points }, X, Y) => {
+const SFONDO = '#0b0c10';
+
+const disegnaSerie = ({ color, thin, points }, X, Y, raggio = thin ? 3.2 : 4.2) => {
   const xy = points.map((p) => [X(p.x), Y(p.y)]);
   const comandi = tratti(xy);
   // Tratti vicini dello stesso tipo in un percorso solo, così il bagliore non si accumula sui punti.
@@ -72,12 +74,12 @@ const disegnaSerie = ({ color, thin, points }, X, Y) => {
   });
   const linee = pezzi.map(({ dashed, d }) => STRATI[dashed ? 'tratteggio' : thin ? 'sottile' : 'piena']
     .map(([w, o]) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${w}" stroke-opacity="${o}" stroke-linecap="round"${dashed ? ' stroke-dasharray="4 7"' : ''}/>`).join('')).join('');
-  const punti = xy.filter((_, i) => !points[i].ghost).map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${thin ? 3.2 : 4.2}" fill="#fff" stroke="${color}" stroke-width="2.4"/>`).join('');
+  const punti = xy.map(([x, y], i) => (points[i].ghost ? '' : `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${raggio}" fill="${points[i].vuoto ? SFONDO : '#fff'}" stroke="${color}" stroke-width="2.4"/>`)).join('');
   return linee + punti;
 };
 
-// series: [{ color, thin, points: [{ x, y, dashedBefore, ghost }] }] (ghost: solo collegamento, senza pallino) (l'ultima sta sopra) · xLabels: [{ x, text }] · target: { y, label }
-export const lineChart = ({ series, xLabels, target }) => {
+// series: [{ color, thin, points: [{ x, y, dashedBefore, ghost, vuoto }] }] (ghost: solo collegamento, senza pallino; vuoto: pallino vuoto, per i valori stimati) (l'ultima sta sopra) · xLabels: [{ x, text }] · target: { y, label }
+export const lineChart = ({ series, xLabels, target, formatoY = numero }) => {
   const tutti = series.flatMap((s) => s.points);
   const xs = [...tutti.map((p) => p.x), ...xLabels.map((l) => l.x)];
   const x0 = xs.length ? Math.min(...xs) : 0;
@@ -87,11 +89,25 @@ export const lineChart = ({ series, xLabels, target }) => {
   const Y = (y) => T + ((hi - y) / (hi - lo)) * (H - T - B);
 
   const griglia = ticks.map((v) => `<line x1="${L}" y1="${Y(v).toFixed(1)}" x2="${W - R}" y2="${Y(v).toFixed(1)}" stroke="#7fe9ff" stroke-opacity=".1"/>`
-    + `<text x="${L - 6}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end" class="g-ax">${numero(v)}</text>`).join('');
+    + `<text x="${L - 6}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end" class="g-ax">${testo(formatoY(v))}</text>`).join('');
   const asseX = xLabels.map((l) => `<text x="${X(l.x).toFixed(1)}" y="${H - 8}" text-anchor="middle" class="g-ax">${testo(l.text)}</text>`).join('');
   const soglia = target
     ? `<line x1="${L}" y1="${Y(target.y).toFixed(1)}" x2="${W - R}" y2="${Y(target.y).toFixed(1)}" stroke="${FUCSIA}" stroke-width="2" stroke-dasharray="3 5"/>`
       + `<text x="${L + 4}" y="${(Y(target.y) - 7).toFixed(1)}" class="g-rec">${testo(target.label)}</text>`
     : '';
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Grafico dei progressi">${griglia}${soglia}${asseX}${series.map((s) => disegnaSerie(s, X, Y)).join('')}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Grafico dei progressi">${griglia}${soglia}${asseX}${series.map((s) => `<g class="serie" data-id="${testo(s.id ?? '')}">${disegnaSerie(s, X, Y)}</g>`).join('')}</svg>`;
 };
+
+// Grafico piccolo per i riquadri: solo la linea (viewBox 150×94), niente assi; la riga dello zero se c'è.
+export const miniChart = ({ points, color }) => {
+  const xs = points.map((p) => p.x);
+  const x0 = xs.length ? Math.min(...xs) : 0;
+  const x1 = xs.length ? Math.max(...xs) : 0;
+  const { lo, hi } = scale([...points.map((p) => p.y), 0]);
+  const X = (x) => (x1 === x0 ? 75 : 12 + ((x - x0) / (x1 - x0)) * 126);
+  const Y = (y) => 12 + ((hi - y) / (hi - lo)) * 68;
+  const zero = lo < 0 && hi > 0
+    ? `<line x1="12" y1="${Y(0).toFixed(1)}" x2="138" y2="${Y(0).toFixed(1)}" stroke="#7fe9ff" stroke-opacity=".28"/>` : '';
+  return `<svg viewBox="0 0 150 94" width="100%" aria-hidden="true">${zero}${disegnaSerie({ color, thin: true, points }, X, Y, 2.6)}</svg>`;
+};
+

@@ -1,5 +1,5 @@
 import { h, icon, confirmBox, modal } from '../ui.js';
-import { buildBackup, parseBackup, toStoricoCsv } from '../backup.js';
+import { buildBackup, parseBackup, toStoricoCsv, withBackupDate } from '../backup.js';
 import { formatDate } from '../domain.js';
 import { playIntro, ripristinaVetri } from '../intro.js';
 
@@ -80,7 +80,9 @@ export const renderBackup = async ({ db, navigate }) => {
     if (!file) return;
     let data;
     try {
-      data = parseBackup(await file.text());
+      const testo = await file.text();
+      data = parseBackup(testo);
+      data.meta = withBackupDate(data.meta, JSON.parse(testo).exportedAt);
     } catch (e) {
       msg.textContent = e.message; // dati esistenti intatti
       return;

@@ -1,4 +1,4 @@
-/* Stile grafico (27/11/2026). Colori in :root, regole di colore sotto. */
+/* Stile grafico deciso con l'utente (27/11/2026). Colori in :root, regole di colore sotto. */
 :root {
   --bg1: #16171a; --bg2: #0b0c0e;
   --card: #17181c; --field: #101113;
@@ -21,7 +21,7 @@ body {
   font-family: -apple-system, "SF Pro Display", "Helvetica Neue", system-ui, sans-serif;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   overflow-x: hidden;
-  font-size: 17px; /* testo base a 17px, per leggere senza sforzo */
+  font-size: 17px; /* testo base a 17px, come da preferenza dell'utente */
 }
 #app { max-width: 520px; margin: 0 auto; padding: 16px 15px 40px; }
 h1 { font-size: 26px; margin: 2px 0 12px; font-weight: 700; letter-spacing: -.01em; }
@@ -193,7 +193,7 @@ textarea.field-line { text-align: left; font-size: 16px; font-weight: 500; color
 .last.collapsed .fold { width: 24px; height: 24px; }
 .last .trow { justify-content: space-between; }
 
-/* ---- Profondità (27/11/2026) ----
+/* ---- Profondità (richiesta dell'utente, 27/11/2026) ----
    Riquadri e pulsanti vengono avanti: una faccia più chiara, un filo di luce sopra, un "labbro" scuro pieno
    sotto (si vede anche su fondo nero) e un'ombra sfumata. Campi e quadranti dei dati vanno indietro, incassati. */
 body { background: linear-gradient(170deg, #23252b 0%, #15161a 55%, #1a1b20 100%) fixed; }
@@ -399,7 +399,7 @@ button.btn3d .avviso { position: absolute; z-index: 2; right: -7px; top: -11px; 
 .inizia-tit .gymtxt { font-size: 22px; }
 button.scheda3d { flex-direction: column; gap: 6px; }
 button.scheda3d .s { position: relative; z-index: 1; font-size: 13px; color: var(--yellow); letter-spacing: .02em; }
-.home-cielo ~ .topbar, .home-cielo ~ .txt, .home-cielo ~ .arch-testa, .home-cielo ~ .arch-riga { position: relative; z-index: 1; }   /* sopra lo strato dei frammenti di vetro */
+.home-cielo ~ .topbar, .home-cielo ~ .txt { position: relative; z-index: 1; }   /* sopra lo strato dei frammenti di vetro */
 .arch-btns { margin-top: 4px; }
 .arch-btns > button { flex: 1; border-radius: 12px; padding: 13px; font-size: 15px; font-weight: 800; }
 
@@ -581,23 +581,13 @@ body.verde .list-row { background: linear-gradient(180deg, rgba(58, 60, 68, .42)
 .prog-meta { text-align: center; font-weight: 800; border-color: var(--lime-soft); }
 
 /* Apertura di "Scegli scheda" e "Archivio": stesso effetto della Home (src/intro.js). La sagoma (disegnata da src/intro.js) parte vicinissima: petto = schermo nero. */
-.intro .hero-inizia .fig, .intro .topbar, .intro .inizia-tit, .intro .arch-btn, .intro .arch-testa, .intro > .txt { opacity: 0; }
+.intro .hero-inizia .fig, .intro .topbar, .intro .inizia-tit, .intro .arch-btn, .intro > .txt { opacity: 0; }
 .intro.urto .hero-inizia .fig { animation: intro-accende .1s ease-out .03s both, intro-raggiera .25s ease-out .03s both; }
 .intro.urto .inizia-tit { animation: intro-titolo .35s cubic-bezier(.16, 1, .3, 1) .06s both; }
-.intro.urto .topbar, .intro.urto .arch-btn, .intro.urto .arch-testa, .intro.urto > .txt { animation: intro-su .35s cubic-bezier(.16, 1, .3, 1) .16s both; }
+.intro.urto .topbar, .intro.urto .arch-btn, .intro.urto > .txt { animation: intro-su .35s cubic-bezier(.16, 1, .3, 1) .16s both; }
 .intro.scossa .hero-inizia { animation: intro-scossa .18s linear; }
 /* Finché l'app si sta caricando lo schermo è nero (non grigio): così l'attesa si confonde con l'inizio dell'apertura */
 body:has(> #app:empty) { background: #08090a; }
-
-/* Archivio: il riquadro della scheda ha la stessa faccia dei pulsanti 3D di "Scegli scheda"; sotto, i due pulsanti come in Home */
-.arch-testa { text-align: center; padding: 20px 14px 18px; margin-bottom: 16px; border: var(--line1) solid var(--lime); border-radius: 24px;
-  background: linear-gradient(180deg, #1e2026 0%, #121317 45%, #0a0b0e 100%);
-  box-shadow: 0 8px 10px -6px rgba(16, 228, 122, .75), 0 3px 6px -3px rgba(16, 228, 122, .5), inset 0 2px 0 rgba(255, 255, 255, .2), inset 0 -4px 0 rgba(0, 0, 0, .45); }
-.arch-testa .gymtxt { font-size: 20px; text-shadow: 0 0 8px rgba(52, 255, 160, .6), 0 0 22px rgba(36, 255, 148, .35); }
-.arch-testa .s { margin-top: 8px; font-size: 15px; line-height: 1.45; color: var(--yellow); }
-.home-small.arch-riga { margin-bottom: 18px; }
-.home-small.arch-riga button.btn3d { padding: 20px 6px; }
-.home-small.arch-riga button.btn3d .gymtxt { font-size: 17px; }
 
 /* Crea nuove schede: stessa apertura delle altre pagine; il resto del modulo compare dopo l'urto. Pulsanti principali 3D. */
 .intro .crea > :not(.hero-inizia):not(.topbar):not(.inizia-tit) { opacity: 0; }
@@ -620,3 +610,49 @@ button.btn3d.prog-es .s { font-size: 15px; }
 .bk-corpo button.btn3d { margin: 0 0 18px; }
 .bk-corpo button.btn3d .gymtxt { font-size: 17px; }
 
+/* Muscoli: tre viste (Linee, Riquadri, Classifica), colori fluo per gruppo; il pulsante "Muscoli" sta in Progressi */
+button.btn3d.prog-mus { margin: 0 0 18px; padding: 16px 12px; }
+button.btn3d.prog-mus .gymtxt { font-size: 17px; }
+.prog-tabs.mus-tabs { grid-template-columns: repeat(3, 1fr); }
+.prog-tabs.mus-tabs .prog-chip { padding: 9px 4px; font-size: 16px; }
+.mus-chips, .mus-griglia { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.mus-chip, .mus-tile, .mus-riga { background: rgba(13, 15, 21, .92); color: var(--white); font: inherit; text-align: left; border-radius: 14px;
+  border: var(--line1) solid var(--c); box-shadow: 0 0 10px var(--c); }   /* telefoni più vecchi: colore pieno */
+@supports (color: color-mix(in srgb, red 50%, transparent)) {
+  .mus-chip, .mus-tile, .mus-riga { border-color: color-mix(in srgb, var(--c) 55%, transparent); box-shadow: 0 0 10px color-mix(in srgb, var(--c) 28%, transparent); }
+}
+.mus-chip { padding: 10px 10px 9px; }
+.mus-chip.on { border-color: var(--c); box-shadow: 0 0 18px var(--c); }
+.mus-ch1 { display: flex; align-items: center; gap: 7px; font-size: 17px; }
+.mus-ch1 i { width: 12px; height: 12px; border-radius: 50%; flex: none; background: var(--c); box-shadow: 0 0 8px 2px var(--c); }
+.mus-ch1 b { font-weight: 700; }
+.mus-ch1 .mus-val { margin-left: auto; }
+.mus-chip small, .mus-tile small { display: block; margin-top: 2px; font-size: 15px; color: #ffe600; }
+.mus-val { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; font-weight: 700; }
+.mus-fr { display: inline-flex; color: var(--mute); }
+.mus-fr.su { color: #39ff9a; } .mus-fr.giu { color: #ff4d6d; }
+.mus-fr .ico svg { width: 15px; height: 15px; stroke-width: 2.6; }
+.mus-tile { padding: 10px 6px 4px; text-align: center; }
+.mus-tile .mus-nome { display: block; font-size: 17px; color: var(--c); text-shadow: 0 0 8px var(--c); }
+.mus-tile .mus-val { font-size: 24px; margin: 2px 0 0; }
+.mus-tile .mus-fr .ico svg { width: 18px; height: 18px; }
+.mus-tile:active, .mus-tile.premuto { transform: translateY(3px); transition-duration: .06s; }
+.mus-riga { padding: 10px 12px 12px; margin-bottom: 12px; }
+.mus-r1 { display: flex; justify-content: space-between; align-items: baseline; font-size: 17px; }
+.mus-riga .mus-nome small { display: inline; font-size: 15px; color: #ffe600; }
+.mus-barra { position: relative; height: 14px; margin-top: 8px; background: linear-gradient(90deg, transparent calc(50% - 1px), #7fe9ff 50%, transparent calc(50% + 1px)); }
+.mus-barra i { position: absolute; top: 3px; height: 8px; border-radius: 4px; background: var(--c); box-shadow: 0 0 8px var(--c), 0 0 18px var(--c); }
+.prog-grafico .serie { transition: opacity .35s; }
+.prog-grafico svg.focus .serie { opacity: .1; }
+.prog-grafico svg.focus .serie.on { opacity: 1; }
+
+
+/* Riquadro "ultimo allenamento": da dove vengono i valori proposti */
+.lfonte { margin: 2px 0 8px; font-size: 15px; color: var(--lime); }
+.lfonte.altra { color: var(--yellow); }
+
+/* Visualizza: il nome della scheda è un pulsante (si tocca per rinominarla) */
+button.tit-rinomina { display: block; width: 100%; background: none; border: 0; color: inherit; font-family: inherit; cursor: pointer; }
+button.tit-rinomina .ico { display: inline-flex; vertical-align: middle; margin-left: 10px; color: #4dffa8; filter: drop-shadow(0 0 4px rgba(52, 255, 160, .9)); }
+button.tit-rinomina .ico svg { width: 22px; height: 22px; stroke-width: 2.2; }
+.cap.tit-scheda.tit-rinomina { margin-bottom: 20px; }

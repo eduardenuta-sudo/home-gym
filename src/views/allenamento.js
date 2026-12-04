@@ -1,7 +1,7 @@
 import { h, icon, modal, confirmBox, toast, todayIso, mmss } from '../ui.js';
 import {
   formatDate, formatDuration, formatKg, formatSet, isEntryDone, summarize, isSetDone, lastBoxState, lastDone, newSession,
-  parseKg, tonnage, addSet, removeLastSet, trainingElapsedMs, historyIds,
+  parseKg, tonnage, addSet, removeLastSet, trainingElapsedMs, historyIds, proposedFrom,
 } from '../domain.js';
 import { createTimer, toSeconds } from '../timer.js';
 import { ringReal, unlockAudio, releaseAudio } from '../alarm.js';
@@ -275,6 +275,11 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
           'Storico', icon('chevronDown'))),
         h('div', { class: 'chips' }, box.sets.filter(isSetDone).map((s) =>
           h('span', { class: 'chip' }, h('small', {}, 'reps'), formatSet(s.reps, s.kg), h('small', {}, 'kg')))));
+      // Solo quando i valori proposti vengono da una scheda precedente (l'esercizio non è mai stato fatto in questa): altrimenti niente.
+      const fonte = proposedFrom(ld, scheda0.id);
+      if (fonte && !fonte.own) {
+        last.append(h('div', { class: 'lfonte altra' }, `Valori dalla scheda «${allSchede.find((x) => x.id === fonte.schedaId)?.name ?? 'precedente'}»`));
+      }
       if (ld?.entry.note) last.append(h('div', { class: 'lnote' }, h('span', { class: 'nl' }, 'NOTA'), ld.entry.note));
     }
 

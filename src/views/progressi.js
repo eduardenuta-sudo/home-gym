@@ -2,6 +2,7 @@ import { h, icon } from '../ui.js';
 import { formatDate } from '../domain.js';
 import { exerciseHits } from '../confronto.js';
 import { playIntro, ripristinaVetri } from '../intro.js';
+import { gruppoDi } from '../muscoli.js';
 
 const PETTO = [.597, .522];   // il petto nella figura (img/progressi-gym.png)
 const VICINO = 20;            // ingrandimento di partenza della sagoma: lo schermo è tutto nero
@@ -11,16 +12,26 @@ const riduciMoto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const gruppo = (ex) => (ex.muscleTarget || '').split('(')[0].trim() || 'Altro';
 
 // Elenco degli esercizi con almeno una volta registrata, divisi per muscolo.
-export const renderProgressi = async ({ db, navigate }) => {
+// Con `params.gruppo` (aperto da un riquadro di Muscoli) mostra solo gli esercizi di quel gruppo, senza figura né apertura.
+export const renderProgressi = async ({ db, params = {}, navigate }) => {
+  const filtrato = params.gruppo != null;
   const [exercises, sessions] = await Promise.all([db.getAll('exercises'), db.getAll('sessions')]);
   const gruppi = new Map();
   for (const ex of [...exercises].sort((a, b) => a.name.localeCompare(b.name, 'it'))) {
+    if (filtrato && gruppoDi(ex.muscleTarget) !== params.gruppo) continue;
     const ultima = exerciseHits(sessions, ex.id).at(-1);
     if (!ultima) continue;
     const g = gruppo(ex);
     if (!gruppi.has(g)) gruppi.set(g, []);
     gruppi.get(g).push({ ex, data: ultima.session.date });
   }
+
+  // Pulsante verso l'andamento dei muscoli (sotto il titolo): si abbassa e poi si cambia schermata, come gli altri.
+  const muscoli = () => {
+    const b = h('button', { class: 'btn3d prog-mus' }, h('span', { class: 'gymtxt' }, 'Muscoli'));
+    b.addEventListener('click', () => { b.classList.add('premuto'); setTimeout(() => navigate('#/muscoli'), 260); });
+    return b;
+  };
 
   // Il pulsante si abbassa e solo dopo si cambia schermata, come nelle altre pagine.
   const voce = ({ ex, data }) => {
@@ -32,18 +43,19 @@ export const renderProgressi = async ({ db, navigate }) => {
   };
 
   const corpo = h('div', { class: 'prog-corpo' },
-    h('div', { class: 'topbar' }, h('button', { class: 'back', onclick: () => navigate('#/') }, icon('chevronLeft'), 'Home')),
-    h('div', { class: 'hero-inizia' },
+    h('div', { class: 'topbar' }, h('button', { class: 'back', onclick: () => navigate(filtrato ? '#/muscoli' : '#/') }, icon('chevronLeft'), filtrato ? 'Muscoli' : 'Home')),
+    filtrato ? null : h('div', { class: 'hero-inizia' },
       h('img', { class: 'fig', src: 'img/progressi-gym.png', alt: '', width: 760, height: 824 }),
       h('img', { class: 'sag', src: 'img/progressi-gym-sagoma.png', alt: '', width: 760, height: 824 })),   // solo il disegno nero: serve all'apertura
-    h('div', { class: 'inizia-tit prog-tit' }, h('span', { class: 'gymtxt' }, 'Progressi')),
+    h('div', { class: 'inizia-tit prog-tit' }, h('span', { class: 'gymtxt' }, filtrato ? params.gruppo : 'Progressi')),
+    filtrato || gruppi.size === 0 ? null : muscoli(),
     gruppi.size === 0 ? h('p', { class: 'txt mute' }, 'Registra un allenamento per vedere i progressi.') : null,
     [...gruppi.keys()].sort((a, b) => a.localeCompare(b, 'it')).map((g) => h('div', {},
       h('div', { class: 'cap prog-gruppo' }, g),
       gruppi.get(g).map(voce))));
 
-  const apertura = !introFatta && !riduciMoto();
-  introFatta = true;
+  const apertura = !filtrato && !introFatta && !riduciMoto();
+  if (!filtrato) introFatta = true;
   const el = h('div', { class: apertura ? 'intro' : '' }, h('div', { class: 'home-cielo' }));
   if (!apertura) ripristinaVetri(el);
   el.append(corpo);

@@ -76,6 +76,7 @@ export const comparison = ({ exerciseId, mode, schedaId, sessions, schede }) => 
     inCorso,
     result: giudicare ? judge(last.perf, ref.perf) : null,
     record: previous ? Math.max(...previous.map((h) => h.perf.score)) : null,
+    recordHit: previous ? previous.reduce((a, b) => (b.perf.score > a.perf.score ? b : a)) : null,
     equivalence: giudicare ? equivalence(last.perf, ref.perf) : null,
     goal: goalFrom ? nextGoal(goalFrom.perf) : null,
     goalFrom: goalFrom ?? null,

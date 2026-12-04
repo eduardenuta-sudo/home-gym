@@ -24,6 +24,7 @@ export const icons = {
   chevronLeft: svg('<polyline points="9,2.5 4.5,7 9,11.5"/>'),
   close: svg('<line x1="3.5" y1="3.5" x2="10.5" y2="10.5"/><line x1="10.5" y1="3.5" x2="3.5" y2="10.5"/>'),
   warning: '<svg width="22" height="22" viewBox="0 0 22 22" fill="none"><path d="M11 2.2 21 19.6H1z" fill="#ff453a" stroke="#ff453a" stroke-width="1.6" stroke-linejoin="round"/><line x1="11" y1="8.2" x2="11" y2="13.4" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="11" cy="16.3" r="1.2" fill="#fff"/></svg>',
+  pencil: svg('<path d="M9.4 2.2l2.4 2.4L4.9 11.5l-3 .6.6-3z"/><line x1="8" y1="3.6" x2="10.4" y2="6"/>'),
   plus: svg('<line x1="7" y1="2.5" x2="7" y2="11.5"/><line x1="2.5" y1="7" x2="11.5" y2="7"/>'),
   check: svg('<polyline points="2.5,7.5 5.8,10.8 11.5,3.5"/>'),
   restart: svg('<path d="M2.5 7a4.5 4.5 0 1 0 1.4-3.2"/><polyline points="2.2,1.6 2.4,4.2 5,4"/>'),

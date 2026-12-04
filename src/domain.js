@@ -41,7 +41,7 @@ const closedSessions = (sessions, schedaId) =>
     .sort((a, b) => (a.date === b.date ? b.startedAt - a.startedAt : a.date < b.date ? 1 : -1));
 
 export const lastSession = (sessions, schedaId) => closedSessions(sessions, schedaId)[0] ?? null;
-// Ultimo allenamento chiuso a mano (non dalla chiusura automatica per inattività).
+// Ultimo allenamento chiuso dall'utente (non dalla chiusura automatica per inattività).
 export const lastCompleteSession = (sessions, schedaId) => closedSessions(sessions, schedaId).find((s) => !s.autoClosed) ?? null;
 
 export const lastDone = (sessions, schedaId, exerciseId) => {
@@ -65,7 +65,7 @@ export const lastBoxState = (sessions, schedaId, exerciseId) => {
   return { kind: 'done', date: ld.session.date, sets: ld.entry.sets };
 };
 
-// Valori proposti (in grigio) per la serie i di un esercizio: quelli che si sono previsti con le freccette (reps e kg) nell'ultima
+// Valori proposti (in grigio) per la serie i di un esercizio: quelli che l'utente ha previsto con le freccette (reps e kg) nell'ultima
 // volta in cui l'ha fatto; dove non ha previsto niente, quelli dell'ultima volta.
 export const proposedSet = (lastEntry, i) => {
   const s = lastEntry.sets[i];
@@ -126,6 +126,29 @@ export const archiveScheda = (scheda, today) => ({
   status: 'archived',
   pauses: [...scheda.pauses, { from: today, to: null }],
 });
+
+// Quando la scheda è stata archiviata: l'inizio della pausa ancora aperta; per schede senza, l'ultimo allenamento, poi la creazione.
+export const archivedOn = (scheda) =>
+  scheda.pauses.find((p) => p.to == null)?.from ?? scheda.lastTrainedAt ?? scheda.createdAt;
+
+// Durata media (in secondi) degli allenamenti chiusi di una scheda; contano solo quelli con una durata registrata.
+export const avgDurationSec = (sessions, schedaId) => {
+  const durate = sessions.filter((x) => x.schedaId === schedaId && x.endedAt != null && x.endedAt > x.startedAt).map((x) => (x.endedAt - x.startedAt) / 1000);
+  return durate.length ? durate.reduce((a, b) => a + b, 0) / durate.length : null;
+};
+export const durationText = (sec) => {
+  const min = Math.round(sec / 60);
+  const h = Math.floor(min / 60), m = min % 60;
+  return h === 0 ? `${m} min` : m === 0 ? `${h} h` : `${h} h ${m} min`;
+};
+
+// Da dove vengono i valori precompilati di un esercizio: `ld` = lastDone(...). own: dall'ultimo allenamento di questa stessa scheda;
+// altrimenti da una scheda da cui discende. previsioni: l'utente aveva previsto reps o kg con le freccette.
+export const proposedFrom = (ld, schedaId) => (ld ? {
+  own: ld.session.schedaId === schedaId,
+  schedaId: ld.session.schedaId,
+  previsioni: [...(ld.entry.nextReps ?? []), ...(ld.entry.nextKg ?? [])].some((v) => v != null),
+} : null);
 
 export const reactivateScheda = (scheda, today) => ({
   ...scheda,

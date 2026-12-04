@@ -7,8 +7,11 @@ export const buildBackup = ({ exercises, schede, sessions, meta }, nowIso) => ({
   format: FORMAT,
   version: VERSION,
   exportedAt: nowIso,
-  exercises, schede, sessions, meta: meta ?? {},
+  exercises, schede, sessions, meta: { ...(meta ?? {}), lastBackupAt: nowIso },   // la data sta nel file: importandolo la ritrovi (il triangolo rosso non torna)
 });
+
+// Un file senza data dell'ultimo backup (fatto da una versione precedente): vale la data in cui è stato esportato.
+export const withBackupDate = (meta, exportedAt) => ({ ...(meta ?? {}), lastBackupAt: meta?.lastBackupAt ?? exportedAt });
 
 export const parseBackup = (text) => {
   let obj;

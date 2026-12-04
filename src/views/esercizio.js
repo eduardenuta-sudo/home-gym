@@ -14,6 +14,7 @@ const giorno = (iso) => Date.parse(iso) / 86_400_000;
 const uno = (n) => formatKg(Math.round(n * 10) / 10);
 const segnato = (n) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${uno(Math.abs(n))}`;
 const ripetizioni = (n) => (Math.abs(n) === 1 ? 'ripetizione' : 'ripetizioni');
+const MESI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
 const peso = (perf) => (perf.bodyweight ? 'corpo libero' : `${formatKg(perf.kg)} kg`);
 
 const titolo = (result) => {
@@ -36,7 +37,7 @@ const grafico = (c, vista, misura) => {
         { color: VERDE, points: punti(c.current) },
       ],
       xLabels: pickLabels(Array.from({ length: quante }, (_, i) => ({ x: i + 1, text: `${i + 1}ª` }))),
-      target: misura === 'forza' && c.record != null ? { y: c.record, label: `da superare ${uno(c.record)}` } : null,
+      target: misura === 'forza' && c.record != null ? { y: c.record, label: `da superare ${peso(c.recordHit.perf)} × ${c.recordHit.perf.reps.join(', ')} (${MESI[Number(c.recordHit.session.date.slice(5, 7)) - 1]})` } : null,
     });
   }
   // Nel tempo: tutte le volte in ordine di data, a tratti dello stesso colore; il collegamento tra un colore e l'altro resta unito.
@@ -126,7 +127,7 @@ export const exercisePanel = ({ exercise, sessions, schede, schedaId, mode }) =>
       corpo = [
         scelta([['confronto', 'Confronto'], ['tempo', 'Nel tempo']], stato.vista, (v) => { stato.vista = v; }, 'prog-tabs'),
         scelta([['forza', 'Forza'], ['volume', 'Volume']], stato.misura, (v) => { stato.misura = v; }),
-        h('p', { class: 'prog-sub' }, stato.misura === 'forza' ? 'forza stimata in kg' : 'volume di lavoro in kg'),
+        h('p', { class: 'prog-sub' }, stato.misura === 'forza' ? 'massimale stimato in kg' : 'volume di lavoro in kg'),
         svg,
         h('div', { class: 'prog-leg' },
           ultima ? h('span', {}, h('i', { class: 'v' }), 'Questa scheda') : null,

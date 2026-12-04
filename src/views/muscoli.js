@@ -1,0 +1,109 @@
+// Andamento dei muscoli in tre viste: Linee, Riquadri, Classifica.
+import { h, icon, todayIso } from '../ui.js';
+import { andamentoMuscoli, COLORI, giorno } from '../muscoli.js';
+import { lineChart, miniChart, pickLabels } from '../grafico.js';
+import { ripristinaVetri } from '../intro.js';
+
+let ultimaVista = 'linee';   // tornando da un riquadro si ritrova la vista in cui si era
+
+const MESI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+
+const arrotondato = (v) => Math.round(v);
+const percentuale = (v) => {
+  const n = arrotondato(v);
+  return `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}%`;
+};
+const freccia = (v) => {
+  const n = arrotondato(v);
+  const nome = n > 0 ? 'arrowUp' : n < 0 ? 'arrowDown' : 'equal';
+  return h('span', { class: `mus-fr ${n > 0 ? 'su' : n < 0 ? 'giu' : ''}` }, icon(nome));
+};
+const fermoDa = (a) => (a.fermo ? `fermo da ${MESI[Number(a.fermo.da.slice(5, 7)) - 1]}` : null);
+
+// Punti di un muscolo per il grafico: il pallino solo sull'ultimo (vuoto se è una stima), il tratteggio sui punti stimati.
+const punti = (a) => a.punti.map((p, i, tutti) => ({
+  x: p.x, y: p.y, dashedBefore: p.tipo === 'stima',
+  ghost: i !== tutti.length - 1, vuoto: i === tutti.length - 1 && p.tipo === 'stima',
+}));
+
+const etichetteMesi = (dati, oggi) => {
+  const xs = dati.flatMap((a) => a.punti.map((p) => p.x));
+  const da = Math.min(...xs);
+  const a = Math.max(...xs, giorno(oggi));
+  const lungo = a - da > 400;
+  const out = [];
+  const inizio = new Date(da * 86_400_000);
+  for (let y = inizio.getUTCFullYear(), m = inizio.getUTCMonth() + 1; ; m++) {
+    if (m > 11) { m = 0; y += 1; }
+    const x = giorno(`${y}-${String(m + 1).padStart(2, '0')}-01`);
+    if (x > a) break;
+    out.push({ x, text: lungo ? `${String(m + 1).padStart(2, '0')}/${String(y).slice(2)}` : MESI[m] });
+  }
+  return pickLabels(out);
+};
+
+export const renderMuscoli = async ({ db, navigate }) => {
+  const [exercises, sessions] = await Promise.all([db.getAll('exercises'), db.getAll('sessions')]);
+  const oggi = todayIso();
+  const dati = andamentoMuscoli({ sessions, exercises, oggi });
+  const stato = { vista: ultimaVista, isolato: null };
+  const corpo = h('div', { class: 'prog-corpo' });
+
+  const scelta = (voci, attiva, scegli, cls) => h('div', { class: cls },
+    voci.map(([valore, testo]) => h('button', { class: `prog-chip${valore === attiva ? ' on' : ''}`, 'aria-pressed': String(valore === attiva), onclick: () => { scegli(valore); disegna(); } }, testo)));
+
+  const valore = (a) => h('span', { class: 'mus-val' }, freccia(a.attuale), percentuale(a.attuale));
+
+  const linee = () => {
+    const svg = h('div', { class: 'prog-grafico', html: lineChart({
+      series: dati.map((a) => ({ id: a.gruppo, color: COLORI[a.gruppo], points: punti(a) })),
+      xLabels: etichetteMesi(dati, oggi), target: null, formatoY: (v) => (v === 0 ? '0%' : `${v > 0 ? '+' : '−'}${String(Math.abs(v)).replace('.', ',')}%`),
+    }) });
+    const aggiorna = () => {
+      const s = svg.querySelector('svg');
+      s.classList.toggle('focus', stato.isolato != null);
+      s.querySelectorAll('.serie').forEach((g) => g.classList.toggle('on', g.dataset.id === stato.isolato));
+      chips.querySelectorAll('.mus-chip').forEach((c) => c.classList.toggle('on', c.dataset.g === stato.isolato));
+    };
+    const chips = h('div', { class: 'mus-chips' }, dati.map((a) => h('button', {
+      class: 'mus-chip', 'data-g': a.gruppo, style: `--c:${COLORI[a.gruppo]}`,
+      onclick: () => { stato.isolato = stato.isolato === a.gruppo ? null : a.gruppo; aggiorna(); },
+    }, h('span', { class: 'mus-ch1' }, h('i', {}), h('b', {}, a.gruppo), valore(a)), fermoDa(a) ? h('small', {}, fermoDa(a)) : null)));
+    aggiorna();   // tornando alla vista (da un'altra) l'isolamento scelto si ritrova uguale
+    return [svg, chips];
+  };
+
+  const riquadri = () => h('div', { class: 'mus-griglia' }, dati.map((a) => h('button', {
+    class: 'mus-tile', style: `--c:${COLORI[a.gruppo]}`, 'aria-label': `Esercizi: ${a.gruppo}`,
+    onclick: (e) => { e.currentTarget.classList.add('premuto'); setTimeout(() => navigate(`#/progressi/${encodeURIComponent(a.gruppo)}`), 260); },
+  }, h('span', { class: 'mus-nome' }, a.gruppo), fermoDa(a) ? h('small', {}, fermoDa(a)) : null,
+  valore(a), h('div', { class: 'mus-mini', html: miniChart({ color: COLORI[a.gruppo], points: punti(a) }) }))));
+
+  const classifica = () => {
+    const ordinati = [...dati].sort((x, y) => y.attuale - x.attuale);
+    const max = Math.max(...ordinati.map((a) => Math.abs(a.attuale)), 1);
+    return h('div', {}, ordinati.map((a) => {
+      const metà = (Math.abs(a.attuale) / max) * 49;
+      return h('div', { class: 'mus-riga', style: `--c:${COLORI[a.gruppo]}` },
+        h('div', { class: 'mus-r1' }, h('span', { class: 'mus-nome' }, a.gruppo, fermoDa(a) ? h('small', {}, ` ${fermoDa(a)}`) : null), valore(a)),
+        h('div', { class: 'mus-barra' }, h('i', { style: `width:${metà.toFixed(1)}%;${a.attuale >= 0 ? 'left:50%' : 'right:50%'}` })));
+    }));
+  };
+
+  const disegna = () => {
+    corpo.replaceChildren(...[
+      h('div', { class: 'topbar' }, h('button', { class: 'back', onclick: () => navigate('#/progressi') }, icon('chevronLeft'), 'Progressi')),
+      h('div', { class: 'inizia-tit prog-tit' }, h('span', { class: 'gymtxt' }, 'Muscoli')),
+      dati.length === 0 ? h('p', { class: 'txt mute prog-sub' }, 'Registra qualche allenamento per vedere i muscoli.') : null,
+      dati.length === 0 ? null : scelta([['linee', 'Linee'], ['riquadri', 'Riquadri'], ['classifica', 'Classifica']], stato.vista, (v) => { stato.vista = ultimaVista = v; }, 'prog-tabs mus-tabs'),
+      dati.length === 0 ? null : (stato.vista === 'linee' ? linee() : stato.vista === 'riquadri' ? riquadri() : classifica()),
+    ].flat().filter((x) => x != null));
+  };
+  disegna();
+
+  const el = h('div', {}, h('div', { class: 'home-cielo' }));
+  ripristinaVetri(el);
+  el.append(corpo);
+  document.body.classList.add('verde');
+  return { el, destroy: () => document.body.classList.remove('verde') };
+};
