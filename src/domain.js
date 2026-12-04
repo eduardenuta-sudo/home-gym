@@ -52,8 +52,14 @@ export const lastDone = (sessions, schedaId, exerciseId) => {
   return null;
 };
 
+// Esercizio mai fatto in questa scheda (né in quelle da cui discende): l'ultima volta fatta in qualsiasi altra scheda.
+export const lastDoneAnywhere = (sessions, exerciseId) => {
+  const tutte = [...new Set(sessions.map((s) => s.schedaId))];
+  return lastDone(sessions, tutte, exerciseId);
+};
+
 export const lastBoxState = (sessions, schedaId, exerciseId) => {
-  const ld = lastDone(sessions, schedaId, exerciseId);
+  const ld = lastDone(sessions, schedaId, exerciseId) ?? lastDoneAnywhere(sessions, exerciseId);
   if (!ld) return { kind: 'none' };
   const last = lastSession(sessions, schedaId);
   const skippedInLast =
@@ -99,13 +105,25 @@ export const closedAloneText = (s) => {
   return `chiuso da solo dopo ${min === 1 ? '1 minuto' : `${min} minuti`}`;
 };
 
+// Esercizio di un allenamento nuovo: serie vuote con i valori proposti dall'ultima volta (in questa scheda o, se non c'è, in un'altra).
+export const newEntry = (item, sessions, historyOf) => {
+  const ld = lastDone(sessions, historyOf, item.exerciseId) ?? lastDoneAnywhere(sessions, item.exerciseId);
+  const sets = Array.from({ length: item.setCount }, (_, i) => ({ reps: null, kg: null, ...(ld ? proposedSet(ld.entry, i) : {}) }));
+  return { exerciseId: item.exerciseId, sets, note: '', restSec: item.restSec, mode: ld?.entry.mode ?? '' }; // modalità: parte da quella dell'ultima volta
+};
+
+// Sostituisce un esercizio della scheda con un altro, nella stessa posizione e con le stesse serie. Il vecchio resta tra i nascosti
+// (consultabile in "Esercizi tolti") se ha storico; il suo storico non si tocca mai.
+export const replaceExercise = (scheda, oldId, newId, keepOld) => {
+  const old = scheda.items.find((i) => i.exerciseId === oldId);
+  const items = scheda.items.filter((i) => i.exerciseId !== newId || i.exerciseId === oldId)   // un eventuale nuovo già nascosto riprende il posto
+    .map((i) => (i === old ? { ...old, exerciseId: newId, hidden: false } : i));
+  return { ...scheda, items: keepOld ? [...items, { ...old, hidden: true }] : items };
+};
+
 export const newSession = (scheda, sessions, today, now, historyOf = scheda.id) => {
   const items = scheda.items.filter((i) => !i.hidden).sort((a, b) => a.order - b.order);
-  const entries = items.map((item) => {
-    const ld = lastDone(sessions, historyOf, item.exerciseId);
-    const sets = Array.from({ length: item.setCount }, (_, i) => ({ reps: null, kg: null, ...(ld ? proposedSet(ld.entry, i) : {}) }));
-    return { exerciseId: item.exerciseId, sets, note: '', restSec: item.restSec, mode: ld?.entry.mode ?? '' }; // modalità: parte da quella dell'ultima volta
-  });
+  const entries = items.map((item) => newEntry(item, sessions, historyOf));
   // trainingStartedAt: null finché non si preme "Inizia allenamento" (il cronometro non parte); le bozze vecchie (undefined) contano come già iniziate.
   return { id: `s_${now}`, schedaId: scheda.id, date: today, startedAt: now, trainingStartedAt: null, endedAt: null, entries };
 };

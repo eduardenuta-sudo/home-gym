@@ -1,7 +1,7 @@
-import { h, icon, modal, confirmBox, toast, todayIso, mmss } from '../ui.js';
+import { h, icon, modal, confirmBox, toast, todayIso, mmss, uid } from '../ui.js';
 import {
-  formatDate, formatDuration, formatKg, formatSet, isEntryDone, summarize, isSetDone, lastBoxState, lastDone, newSession,
-  parseKg, tonnage, addSet, removeLastSet, trainingElapsedMs, historyIds, proposedFrom,
+  formatDate, formatDuration, formatKg, formatSet, isEntryDone, summarize, isSetDone, lastBoxState, lastDone, lastDoneAnywhere, newSession,
+  parseKg, tonnage, addSet, removeLastSet, trainingElapsedMs, historyIds, proposedFrom, newEntry, replaceExercise,
 } from '../domain.js';
 import { createTimer, toSeconds } from '../timer.js';
 import { ringReal, unlockAudio, releaseAudio } from '../alarm.js';
@@ -253,7 +253,7 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
   const openCard = (entry, idx) => {
     const ex = exById.get(entry.exerciseId) ?? { id: entry.exerciseId, name: '?', muscleTarget: '' };
     const box = lastBoxState(closed, hist, ex.id);
-    const ld = lastDone(closed, hist, ex.id);
+    const ld = lastDone(closed, hist, ex.id) ?? lastDoneAnywhere(closed, ex.id);   // mai fatto in questa scheda: l'ultima volta in un'altra
 
     const todayTon = h('b', {}, '');
     const refreshTon = () => { todayTon.textContent = `${formatKg(tonnage(entry.sets))} kg`; updateTotals(); };
@@ -524,7 +524,8 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
           h('button', { class: 'pm minus', onclick: () => changeRest(-10) }, '−10s'),
           mid,
           h('button', { class: 'pm plus', onclick: () => changeRest(10) }, '＋10s')),
-        noteBox));
+        noteBox,
+        h('button', { class: 'sost-btn', onclick: () => sostituisci(entry, idx, ex) }, 'Sostituisci esercizio')));
     buildSets();
     buildNote();
     refreshTon();
@@ -534,6 +535,63 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
       timerUi.onTick(timer.remaining());
     }
     return card;
+  };
+
+  // --- sostituire l'esercizio (es. Affondi → Leg curl) ---
+  // Vale solo per questa scheda, da adesso in poi: stessa posizione e stesse serie. Lo storico dell'esercizio vecchio non si tocca e
+  // resta in Progressi; quello nuovo riparte dai suoi valori (se l'hai già fatto in un'altra scheda, dall'ultima volta).
+  const sostituisci = (entry, idx, ex) => {
+    const input = h('input', { class: 'input', placeholder: 'Nome del nuovo esercizio', 'aria-label': 'Nome del nuovo esercizio' });
+    const sug = h('div', { class: 'suggest' });
+    const extra = h('div', {});
+    const norm = (t) => t.trim().toLowerCase();
+    const inScheda = (id) => scheda.items.some((i) => i.exerciseId === id && !i.hidden);
+    const tutti = () => [...exById.values()];
+    const refresh = () => {
+      const q = norm(input.value);
+      sug.replaceChildren(...tutti().filter((e) => q && norm(e.name).includes(q) && !inScheda(e.id)).slice(0, 6)
+        .map((e) => h('button', { onclick: () => applica(e) }, e.name)));
+      extra.replaceChildren();
+      if (q && !tutti().some((e) => norm(e.name) === q)) {
+        extra.append(h('p', { class: 'txt mute' }, 'Esercizio nuovo: che muscolo lavora?'),
+          h('input', { class: 'input', id: 'sost-target', placeholder: 'Muscolo target (es. Femorali)' }));
+      }
+    };
+    input.addEventListener('input', refresh);
+    const applica = async (nuovo) => {
+      if (nuovo.id === ex.id) return;
+      if (isEntryDone(entry) && !(await confirmBox('Sostituire?', `Hai già fatto delle serie di «${ex.name}» oggi: verranno tolte da questo allenamento.`, 'Sostituisci', 'btn-pink'))) return;
+      const haStorico = closed.some((x) => x.entries.some((e) => e.exerciseId === ex.id && isEntryDone(e)));
+      scheda = replaceExercise(scheda, ex.id, nuovo.id, haStorico);
+      const item = scheda.items.find((i) => i.exerciseId === nuovo.id && !i.hidden);
+      session.entries[idx] = newEntry(item, closed, hist);
+      await persistScheda();
+      if (saved) await persist();   // la bozza si salva da sola solo se l'allenamento era già iniziato
+      m.close();
+      render();
+    };
+    const crea = async () => {
+      const v = input.value.trim();
+      if (!v) return;
+      let nuovo = tutti().find((e) => norm(e.name) === norm(v));
+      if (!nuovo) {
+        const target = extra.querySelector('#sost-target')?.value.trim();
+        if (!target) { extra.querySelector('#sost-target')?.focus(); return; }
+        nuovo = { id: uid('ex'), name: v, muscleTarget: target, synergists: [], modes: [] };
+        await db.put('exercises', nuovo);
+        exById.set(nuovo.id, nuovo);
+      }
+      if (inScheda(nuovo.id)) { input.value = ''; refresh(); return; }   // è già in questa scheda
+      applica(nuovo);
+    };
+    const m = modal(h('div', {},
+      h('div', { class: 'cap' }, `Sostituisci «${ex.name}»`),
+      h('p', { class: 'txt mute' }, 'Solo in questa scheda, da adesso. Lo storico dell\'esercizio che togli resta in Progressi.'),
+      input, sug, extra, h('div', { style: 'height:8px' }),
+      h('div', { class: 'row2' },
+        h('button', { class: 'btn-line', onclick: () => m.close() }, 'Annulla'),
+        h('button', { class: 'btn-solid', onclick: crea }, 'Sostituisci'))), { onClose: scrollToExercise });
+    input.focus();
   };
 
   // --- nota di oggi ---

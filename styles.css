@@ -656,3 +656,6 @@ button.tit-rinomina { display: block; width: 100%; background: none; border: 0; 
 button.tit-rinomina .ico { display: inline-flex; vertical-align: middle; margin-left: 10px; color: #4dffa8; filter: drop-shadow(0 0 4px rgba(52, 255, 160, .9)); }
 button.tit-rinomina .ico svg { width: 22px; height: 22px; stroke-width: 2.2; }
 .cap.tit-scheda.tit-rinomina { margin-bottom: 20px; }
+
+/* Allenamento: sostituire l'esercizio (in fondo al riquadro, discreto) */
+.sost-btn { display: block; margin: 14px auto 4px; background: none; border: var(--hair) solid var(--lime-soft); border-radius: 12px; color: var(--lime); padding: 10px 16px; font-size: 15px; font-weight: 700; }
