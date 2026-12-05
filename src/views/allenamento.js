@@ -162,7 +162,8 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
       h('div', { class: 'topbar' }, h('button', { class: 'back', onclick: leave }, icon('chevronLeft'), 'Home')),
       h('div', { class: 'cap tit-scheda' }, scheda.name),
       h('h1', { class: 'tit-data' }, `${DAYS[d.getDay()]} ${formatDate(session.date)}`),
-      ...(isStarted() ? (bannerOn ? [iniziato] : []) : [h('button', { class: 'btn-solid inizia-top', onclick: startTraining }, h('span', { class: 'it-t' }, 'Inizia allenamento'), h('span', { class: 'it-s' }, 'Start timer allenamento'))]),
+      ...(isStarted() ? (bannerOn ? [iniziato] : []) : [h('div', { class: 'inizia-box' }, h('span', { class: 'inizia-alone' }),   // alone colorato dietro il pulsante
+        h('button', { class: 'btn-solid inizia-top', onclick: startTraining }, h('span', { class: 'it-t' }, 'Inizia allenamento'), h('span', { class: 'it-s' }, 'Start timer allenamento')))]),
       ...session.entries.map((entry, idx) => (idx === activeIdx ? openCard(entry, idx) : closedRow(entry, idx))),
       h('div', { class: 'stats' },
         h('div', { class: 'stat' }, 'Tempo', stopwatch),
@@ -495,10 +496,22 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
     };
     const slider = h('input', { type: 'range', min: '3', max: '15', step: '1', value: String(alarmSec), 'aria-label': 'Durata allarme in secondi' });
     const sliderVal = h('span', { class: 'cur2' }, `${alarmSec} s`);
+    // Mentre si trascina, il valore compare in un fumetto sopra il dito (la scritta a destra resta nascosta sotto la mano).
+    const bubble = h('span', { class: 'al-bolla', 'aria-hidden': 'true' });
+    const slBox = h('span', { class: 'al-box' }, slider, bubble);
+    const showBubble = () => {
+      bubble.textContent = `${slider.value} s`;
+      slBox.style.setProperty('--p', (slider.value - slider.min) / (slider.max - slider.min));
+      bubble.classList.add('on');
+    };
+    const hideBubble = () => bubble.classList.remove('on');
+    slider.addEventListener('pointerdown', showBubble);
+    for (const ev of ['pointerup', 'pointercancel', 'change', 'blur']) slider.addEventListener(ev, hideBubble);
     db.getMeta('alarmSec').then((v) => { if (v) { alarmSec = v; slider.value = String(v); sliderVal.textContent = `${v} s`; } });
     slider.addEventListener('input', () => {
       alarmSec = Number(slider.value);
       sliderVal.textContent = `${alarmSec} s`;
+      showBubble();
       db.setMeta('alarmSec', alarmSec);
     });
 
@@ -518,12 +531,12 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
           h('div', { class: 'ul' }, 'TONNELLAGGIO ULTIMO', h('b', {}, `${ld ? formatKg(tonnage(ld.entry.sets)) : 0} kg`)),
           h('div', { class: 'oggi' }, 'TONNELLAGGIO OGGI', todayTon)),
         h('div', { class: 'gauge' }, ring.el, h('div', { class: 'mid' }, lbl, big, pv)),
-        h('div', { class: 'alh' }, h('span', { class: 'ic', html: '' }, icon('bell')), h('span', { class: 'lb2' }, 'ALLARME'),
-          h('span', {}, '3 s'), slider, h('span', {}, '15 s'), sliderVal),
         h('div', { class: 'tctl' },
           h('button', { class: 'pm minus', onclick: () => changeRest(-10) }, '−10s'),
           mid,
           h('button', { class: 'pm plus', onclick: () => changeRest(10) }, '＋10s')),
+        h('div', { class: 'alh' }, h('span', { class: 'ic', html: '' }, icon('bell')), h('span', { class: 'lb2' }, 'ALLARME'),
+          h('span', {}, '3 s'), slBox, h('span', {}, '15 s'), sliderVal),
         noteBox,
         h('button', { class: 'sost-btn', onclick: () => sostituisci(entry, idx, ex) }, 'Sostituisci esercizio')));
     buildSets();
