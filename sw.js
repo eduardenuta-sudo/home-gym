@@ -1,5 +1,5 @@
 // Service worker: tiene in cache i file dell'app per l'uso offline. Non tocca mai i dati (IndexedDB).
-const CACHE = 'allenamento-v31';
+const CACHE = 'allenamento-v32';
 const FILES = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
   'src/app.js', 'src/db.js', 'src/domain.js', 'src/backup.js', 'src/timer.js', 'src/alarm.js',
