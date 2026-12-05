@@ -1,5 +1,6 @@
 import { h, icon, confirmBox, todayIso } from '../ui.js';
-import { formatDate, lastSession, lastCompleteSession, closedAloneText, archiveScheda, historyIds } from '../domain.js';
+import { formatDate, lastSession, lastCompleteSession, closedAloneText, archiveScheda, historyIds, avgDurationSec, durationText } from '../domain.js';
+import { muscoliScheda } from '../muscoli.js';
 import { playIntro, ripristinaVetri } from '../intro.js';
 
 const PETTO = [.542, .497];   // il petto nella figura (img/inizia-gym.png)
@@ -17,7 +18,7 @@ const righe = (last, complete) => {
 };
 
 export const renderInizia = async ({ db, navigate }) => {
-  const [schede, sessions] = await Promise.all([db.getAll('schede'), db.getAll('sessions')]);
+  const [schede, sessions, exercises] = await Promise.all([db.getAll('schede'), db.getAll('sessions'), db.getAll('exercises')]);
   const active = schede.filter((s) => s.status === 'active').sort((a, b) => a.name.localeCompare(b.name, 'it', { numeric: true }));
   // Stessa grafica della Home: cielo con le stelle, immagine con contorno verde, pulsanti 3D.
   const el = h('div', { class: introFatta || riduciMoto() ? '' : 'intro' }, h('div', { class: 'home-cielo' }));
@@ -34,9 +35,14 @@ export const renderInizia = async ({ db, navigate }) => {
   for (const s of active) {
     const hist = historyIds(s, schede);   // se la scheda è nata da un'altra, ne mostra anche gli allenamenti
     const last = lastSession(sessions, hist);
+    const muscoli = muscoliScheda(s, sessions, exercises);
+    const durata = avgDurationSec(sessions, hist);
     const b = h('button', { class: 'btn3d scheda3d' },
       h('span', { class: 'gymtxt' }, s.name),
-      h('span', { class: 's' }, ...righe(last, lastCompleteSession(sessions, hist))));
+      h('span', { class: 's' },
+        ...(muscoli.length ? [muscoli.join(' · '), h('br')] : []),   // stesse righe dei pulsanti dell'Archivio
+        ...(durata ? [`Durata media: ${durationText(durata)}`, h('br')] : []),
+        ...righe(last, lastCompleteSession(sessions, hist))));
     // Il pulsante si abbassa e solo dopo si cambia schermata, come nella Home.
     b.addEventListener('click', () => { b.classList.add('premuto'); setTimeout(() => navigate(`#/allenamento/${encodeURIComponent(s.id)}`), 260); });
     const arch = h('button', { class: 'mini-btn arch-btn', onclick: async () => {

@@ -151,7 +151,7 @@ export const archivedOn = (scheda) =>
 
 // Durata media (in secondi) degli allenamenti chiusi di una scheda; contano solo quelli con una durata registrata.
 export const avgDurationSec = (sessions, schedaId) => {
-  const durate = sessions.filter((x) => x.schedaId === schedaId && x.endedAt != null && x.endedAt > x.startedAt).map((x) => (x.endedAt - x.startedAt) / 1000);
+  const durate = sessions.filter((x) => [].concat(schedaId).includes(x.schedaId) && x.endedAt != null && x.endedAt > x.startedAt).map((x) => (x.endedAt - x.startedAt) / 1000);
   return durate.length ? durate.reduce((a, b) => a + b, 0) / durate.length : null;
 };
 export const durationText = (sec) => {

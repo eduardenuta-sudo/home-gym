@@ -1,6 +1,7 @@
 import { h, icon, confirmBox, modal } from '../ui.js';
 import { buildBackup, parseBackup, toStoricoCsv, withBackupDate } from '../backup.js';
 import { formatDate } from '../domain.js';
+import { unisciShoulder } from '../unione.js';
 import { playIntro, ripristinaVetri } from '../intro.js';
 
 const PETTO = [.791, .494];   // il bicipite nella figura (img/backup-gym.png)
@@ -91,7 +92,7 @@ export const renderBackup = async ({ db, navigate }) => {
       'Attenzione: l\'importazione SOSTITUISCE tutti i dati che hai ora su questo telefono con quelli del file.', 'Sostituisci tutto', 'btn-pink');
     if (!ok) return;
     try {
-      await db.replaceAll(data);
+      await db.replaceAll(unisciShoulder(data) ?? data);   // anche un backup vecchio entra già unito
       msg.textContent = 'Backup importato.';
     } catch {
       msg.textContent = 'Importazione non riuscita: i dati di prima sono rimasti.';

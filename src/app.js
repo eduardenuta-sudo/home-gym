@@ -12,6 +12,7 @@ import { renderMuscoli } from './views/muscoli.js';
 import { h, toast } from './ui.js';
 import { chiudiScadute } from './autochiusura.js';
 import { navigate } from './rotta.js';
+import { unisciShoulder } from './unione.js';
 
 const routes = [
   [/^#\/inizia$/, renderInizia],
@@ -57,6 +58,13 @@ const start = async () => {
     return;
   }
   window.__db = db; // utile per verifiche e per l'importazione
+
+  // Shoulder press e Military press diventano un esercizio solo (una volta: poi non trova più niente da unire).
+  // replaceAll è una sola transazione: se fallisce i dati restano com'erano e l'app si apre comunque.
+  try {
+    const uniti = unisciShoulder(await db.exportAll());
+    if (uniti) await db.replaceAll(uniti);
+  } catch (e) { console.error(e); }
 
   // Allenamenti lasciati aperti da oltre mezz'ora: si chiudono da soli, all'ora dell'ultimo valore inserito.
   const { messaggi: chiusi } = await chiudiScadute(db);

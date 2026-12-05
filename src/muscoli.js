@@ -43,6 +43,13 @@ export const muscoliAllenati = (esercizi) => {
   return ordine.filter((n) => nomi.has(n));
 };
 
+// Muscoli di una scheda: gli esercizi che contiene e quelli fatti davvero nei suoi allenamenti.
+export const muscoliScheda = (scheda, sessions, exercises) => {
+  const ids = new Set(scheda.items.map((i) => i.exerciseId));
+  for (const x of sessions) if (x.schedaId === scheda.id) for (const e of x.entries) if (e.sets.some(isSetDone)) ids.add(e.exerciseId);
+  return muscoliAllenati(exercises.filter((e) => ids.has(e.id)));
+};
+
 // Punti tratteggiati di un muscolo fermo: piatti per ATTESA giorni, poi calo di CALO_SETT a settimana fino a CALO_MAX.
 const stima = (v, ultimo, fine) => {
   const inizio = ultimo + ATTESA;
