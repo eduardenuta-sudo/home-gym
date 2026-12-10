@@ -4,8 +4,8 @@ import { exerciseHits } from '../confronto.js';
 import { playIntro, ripristinaVetri } from '../intro.js';
 import { gruppoDi } from '../muscoli.js';
 
-const PETTO = [.597, .522];   // il petto nella figura (img/progressi-gym.png)
-const VICINO = 20;            // ingrandimento di partenza della sagoma: lo schermo è tutto nero
+const PETTO = [0.391, 0.659];   // il petto nella figura (img/progressi-gym.png)
+const VICINO = 64;            // ingrandimento di partenza della sagoma: lo schermo è tutto nero
 let introFatta = false;       // come nelle altre pagine: l'apertura parte una volta sola per avvio dell'app
 const riduciMoto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -45,8 +45,8 @@ export const renderProgressi = async ({ db, params = {}, navigate }) => {
   const corpo = h('div', { class: 'prog-corpo' },
     h('div', { class: 'topbar' }, h('button', { class: 'back', onclick: () => navigate(filtrato ? '#/muscoli' : '#/') }, icon('chevronLeft'), filtrato ? 'Muscoli' : 'Home')),
     filtrato ? null : h('div', { class: 'hero-inizia' },
-      h('img', { class: 'fig', src: 'img/progressi-gym.png', alt: '', width: 760, height: 824 }),
-      h('img', { class: 'sag', src: 'img/progressi-gym-sagoma.png', alt: '', width: 760, height: 824 })),   // solo il disegno nero: serve all'apertura
+      h('img', { class: 'fig', src: 'img/progressi-gym.png', alt: '', width: 760, height: 801 }),
+      h('img', { class: 'sag', src: 'img/progressi-gym-sagoma.png', alt: '', width: 760, height: 801 })),   // solo il disegno nero: serve all'apertura
     h('div', { class: 'inizia-tit prog-tit' }, h('span', { class: 'gymtxt' }, filtrato ? params.gruppo : 'Progressi')),
     filtrato || gruppi.size === 0 ? null : muscoli(),
     gruppi.size === 0 ? h('p', { class: 'txt mute' }, 'Registra un allenamento per vedere i progressi.') : null,

@@ -14,8 +14,8 @@ export const renderHome = async ({ db, navigate }) => {
 
   // Immagine di apertura con il nome dell'app.
   el.append(h('div', { class: 'hero' },
-    h('img', { class: 'hero-fig', src: 'img/home-gym.png', alt: '', width: 613, height: 700 }),
-    h('img', { class: 'hero-sag', src: 'img/home-gym-sagoma.png', alt: '', width: 613, height: 700 }),   // solo la sagoma nera: serve all'animazione di apertura
+    h('img', { class: 'hero-fig', src: 'img/home-gym.png', alt: '', width: 613, height: 620 }),
+    h('img', { class: 'hero-sag', src: 'img/home-gym-sagoma.png', alt: '', width: 613, height: 620 }),   // solo la sagoma nera: serve all'animazione di apertura
     h('div', { class: 'hero-titolo' },
       h('img', { src: 'img/home-gym-vetri.png', alt: '', width: 1000, height: 300 }),
       // Scritta ad arco sopra la testa: l'arco è lo stesso su cui sono disegnate le schegge.
@@ -61,6 +61,6 @@ export const renderHome = async ({ db, navigate }) => {
   );
   // Le immagini sono già pronte quando la Home compare: niente comparsa a pezzi.
   await Promise.all([...el.querySelectorAll('img')].map((i) => i.decode().catch(() => {})));
-  if (el.classList.contains('intro')) playIntro(el); else ripristinaVetri(el);
+  if (el.classList.contains('intro')) playIntro(el, [.495, .704], 16); else ripristinaVetri(el);
   return el;
 };

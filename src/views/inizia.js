@@ -3,8 +3,8 @@ import { formatDate, lastSession, lastCompleteSession, closedAloneText, archiveS
 import { muscoliScheda } from '../muscoli.js';
 import { playIntro, ripristinaVetri } from '../intro.js';
 
-const PETTO = [.542, .497];   // il petto nella figura (img/inizia-gym.png)
-const VICINO = 14;            // ingrandimento di partenza della sagoma: lo schermo è tutto nero
+const PETTO = [0.468, 0.387];   // il petto nella figura (img/inizia-gym.png)
+const VICINO = 29;            // ingrandimento di partenza della sagoma: lo schermo è tutto nero
 let introFatta = false;       // come nella Home: l'apertura parte una volta sola per avvio dell'app
 const riduciMoto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -26,8 +26,8 @@ export const renderInizia = async ({ db, navigate }) => {
   el.append(
     h('div', { class: 'topbar' }, h('button', { class: 'back', onclick: () => navigate('#/') }, icon('chevronLeft'), 'Home')),
     h('div', { class: 'hero-inizia' },
-      h('img', { class: 'fig', src: 'img/inizia-gym.png', alt: '', width: 716, height: 768 }),
-      h('img', { class: 'sag', src: 'img/inizia-gym-sagoma.png', alt: '', width: 716, height: 768 })),   // solo la sagoma nera: serve all'apertura
+      h('img', { class: 'fig', src: 'img/inizia-gym.png', alt: '', width: 760, height: 661 }),
+      h('img', { class: 'sag', src: 'img/inizia-gym-sagoma.png', alt: '', width: 760, height: 661 })),   // solo la sagoma nera: serve all'apertura
     h('div', { class: 'inizia-tit' }, h('span', { class: 'gymtxt' }, 'Scegli scheda')));
   if (active.length === 0) {
     el.append(h('p', { class: 'txt mute' }, 'Non hai schede attive. Creane una dalla home, oppure riattivala dall\'archivio.'));

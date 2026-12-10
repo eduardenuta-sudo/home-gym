@@ -623,7 +623,7 @@ button.btn3d.prog-es .gymtxt { font-size: 17px; }
 button.btn3d.prog-es .s { font-size: 15px; }
 
 /* Backup: stessa apertura delle altre pagine; il resto compare dopo l'urto. La figura è larga e bassa (manubrio, battito, braccio). */
-.hero-inizia img.fig[src='img/backup-gym.png'] { width: 100%; }
+.hero-inizia img.fig[src='img/backup-gym.png'], .hero-inizia img.sag[src='img/backup-gym-sagoma.png'] { width: 66%; }
 .intro .bk-corpo > :not(.hero-inizia):not(.topbar):not(.inizia-tit) { opacity: 0; }
 .intro.urto .bk-corpo > :not(.hero-inizia):not(.topbar):not(.inizia-tit) { animation: intro-su .35s cubic-bezier(.16, 1, .3, 1) .16s both; }
 .bk-corpo button.btn3d { margin: 0 0 18px; }

@@ -3,8 +3,8 @@ import { formatDate, archivedOn, avgDurationSec, durationText } from '../domain.
 import { muscoliScheda } from '../muscoli.js';
 import { playIntro, ripristinaVetri } from '../intro.js';
 
-const PETTO = [.5, .528];     // il petto dell'atleta nella figura (img/archivio-gym.png)
-const VICINO = 26;            // ingrandimento di partenza della sagoma: lo schermo è tutto nero
+const PETTO = [0.518, 0.329];   // il petto nella figura (img/archivio-gym.png)
+const VICINO = 57;            // ingrandimento di partenza della sagoma: lo schermo è tutto nero
 let introFatta = false;       // come nelle altre pagine: l'apertura parte una volta sola per avvio dell'app
 const riduciMoto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -19,8 +19,8 @@ export const renderArchivio = async ({ db, navigate }) => {
   el.append(
     h('div', { class: 'topbar' }, h('button', { class: 'back', onclick: () => navigate('#/') }, icon('chevronLeft'), 'Home')),
     h('div', { class: 'hero-inizia' },
-      h('img', { class: 'fig', src: 'img/archivio-gym.png', alt: '', width: 760, height: 739 }),
-      h('img', { class: 'sag', src: 'img/archivio-gym-sagoma.png', alt: '', width: 760, height: 739 })),   // solo il disegno nero: serve all'apertura
+      h('img', { class: 'fig', src: 'img/archivio-gym.png', alt: '', width: 760, height: 747 }),
+      h('img', { class: 'sag', src: 'img/archivio-gym-sagoma.png', alt: '', width: 760, height: 747 })),   // solo il disegno nero: serve all'apertura
     h('div', { class: 'inizia-tit' }, h('span', { class: 'gymtxt' }, 'Archivio')));
   if (archived.length === 0) el.append(h('p', { class: 'txt mute' }, 'Nessuna scheda archiviata.'));
   for (const s of archived) {

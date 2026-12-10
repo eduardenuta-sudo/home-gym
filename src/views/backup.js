@@ -4,8 +4,8 @@ import { formatDate } from '../domain.js';
 import { unisciShoulder } from '../unione.js';
 import { playIntro, ripristinaVetri } from '../intro.js';
 
-const PETTO = [.791, .494];   // il bicipite nella figura (img/backup-gym.png)
-const VICINO = 78;            // ingrandimento di partenza della sagoma: lo schermo è tutto nero
+const PETTO = [0.559, 0.468];   // il petto nella figura (img/backup-gym.png)
+const VICINO = 37;            // ingrandimento di partenza della sagoma: lo schermo è tutto nero
 let introFatta = false;       // come nelle altre pagine: l'apertura parte una volta sola per avvio dell'app
 const riduciMoto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -38,8 +38,8 @@ export const renderBackup = async ({ db, navigate }) => {
   const el = h('div', { class: 'bk-corpo' },
     h('div', { class: 'topbar' }, h('button', { class: 'back', onclick: () => navigate('#/') }, icon('chevronLeft'), 'Home')),
     h('div', { class: 'hero-inizia' },
-      h('img', { class: 'fig', src: 'img/backup-gym.png', alt: '', width: 760, height: 540 }),
-      h('img', { class: 'sag', src: 'img/backup-gym-sagoma.png', alt: '', width: 760, height: 540 })),   // solo il disegno nero: serve all'apertura
+      h('img', { class: 'fig', src: 'img/backup-gym.png', alt: '', width: 760, height: 921 }),
+      h('img', { class: 'sag', src: 'img/backup-gym-sagoma.png', alt: '', width: 760, height: 921 })),   // solo il disegno nero: serve all'apertura
     h('div', { class: 'inizia-tit' }, h('span', { class: 'gymtxt' }, 'Backup')),
     h('p', { class: 'txt mute' }, 'I tuoi dati stanno solo su questo telefono. Il backup è un file: salvalo in iCloud Drive dal foglio di condivisione.'),
     h('p', { class: 'txt', style: 'color:var(--yellow)' }, last ? `Ultimo backup: ${formatDate(last.slice(0, 10))}` : 'Nessun backup fatto finora.'),

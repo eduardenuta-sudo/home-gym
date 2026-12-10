@@ -3,8 +3,8 @@ import { archiveScheda } from '../domain.js';
 import { openHistory } from './storico-popup.js';
 import { playIntro, ripristinaVetri } from '../intro.js';
 
-const PETTO = [.614, .54];    // il petto nella figura (img/crea-gym.png)
-const VICINO = 19;            // ingrandimento di partenza della sagoma: lo schermo è tutto nero
+const PETTO = [0.364, 0.597];   // il petto nella figura (img/crea-gym.png)
+const VICINO = 11;            // ingrandimento di partenza della sagoma: lo schermo è tutto nero
 let introFatta = false;       // come nelle altre pagine: l'apertura parte una volta sola per avvio dell'app
 const riduciMoto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -27,8 +27,8 @@ export const renderCrea = async ({ db, params, navigate }) => {
   // Figura e apertura solo creando una scheda nuova (non in modifica né in copia). Creata una volta: la pagina si ridisegna spesso.
   const nuova = !editing && !copying;
   const figura = nuova ? h('div', { class: 'hero-inizia' },
-    h('img', { class: 'fig', src: 'img/crea-gym.png', alt: '', width: 760, height: 783 }),
-    h('img', { class: 'sag', src: 'img/crea-gym-sagoma.png', alt: '', width: 760, height: 783 })) : null;
+    h('img', { class: 'fig', src: 'img/crea-gym.png', alt: '', width: 760, height: 855 }),
+    h('img', { class: 'sag', src: 'img/crea-gym-sagoma.png', alt: '', width: 760, height: 855 })) : null;
 
   const hasHistory = (exerciseId) =>
     editing && sessions.some((s) => s.schedaId === editing.id && s.entries.some((e) => e.exerciseId === exerciseId));
