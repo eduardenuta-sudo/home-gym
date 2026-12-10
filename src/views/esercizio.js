@@ -63,7 +63,8 @@ const grafico = (c, vista, misura) => {
   return lineChart({ series, xLabels: xs.map(etichetta), target: null });
 };
 
-const esito = (c) => {
+// Il riquadro parla della stessa misura scelta per il grafico, e lo dice.
+const esito = (c, misura) => {
   if (c.inCorso) {
     return h('div', { class: 'prog-box' }, h('span', {}, 'Allenamento in corso: il giudizio arriva quando completi l\'esercizio.'));
   }
@@ -71,12 +72,19 @@ const esito = (c) => {
     return h('div', { class: 'prog-box' },
       h('span', {}, c.current.length === 0 ? 'Nessuna volta ancora in questa scheda.' : 'Primo dato: il confronto parte dalla prossima volta.'));
   }
+  const contro = c.previous ? `rispetto alla ${c.previous.indexOf(c.ref) + 1}ª volta della scheda scorsa` : 'rispetto alla volta precedente';
+  if (misura === 'volume') {
+    const v = c.volumeResult;
+    return h('div', { class: `prog-box e-${v.verdict}` },
+      h('div', { class: 'prog-esito' }, icon(ICONE[v.verdict]), h('b', {}, v.pct == null ? 'Non confrontabile' : `${segnato(Math.round(v.pct))}%`)),
+      h('span', {}, `volume, ${contro}`));
+  }
   const { verdict, reason, pct } = c.result;
   const eq = c.equivalence;
   return h('div', { class: `prog-box e-${verdict}` },
     h('div', { class: 'prog-esito' }, icon(ICONE[verdict]), h('b', {}, titolo(c.result))),
-    reason === 'weight' && pct != null ? h('span', {}, `forza ${segnato(Math.round(pct))}%`) : null,
-    h('span', {}, c.previous ? `rispetto alla ${c.previous.indexOf(c.ref) + 1}ª volta della scheda scorsa` : 'rispetto alla volta precedente'),
+    reason === 'weight' && pct != null ? h('span', {}, `${segnato(Math.round(pct))}% di massimale`) : null,
+    h('span', {}, `forza, ${contro}`),
     eq ? h('span', { class: 'eq' }, `${eq.of === 'cur' ? (c.current.at(-1).session.date === todayIso() ? 'Oggi' : 'L\'ultima volta') : 'L\'altra volta'} vale circa ${eq.reps} ${ripetizioni(eq.reps)} con ${formatKg(eq.kg)} kg`) : null);
 };
 
@@ -132,7 +140,7 @@ export const exercisePanel = ({ exercise, sessions, schede, schedaId, mode }) =>
         h('div', { class: 'prog-leg' },
           ultima ? h('span', {}, h('i', { class: 'v' }), 'Questa scheda') : null,
           gialle ? h('span', {}, h('i', { class: 'g' }), stato.vista === 'confronto' ? 'Scheda scorsa' : 'Le altre volte') : null),
-        esito(c),
+        esito(c, stato.misura),
         ultima ? volta('ora', ultima.session.date === todayIso() ? 'Oggi' : `${c.current.length}ª volta`, ultima) : null,
         c.ref ? volta('rif', c.previous ? `Scheda scorsa, ${c.previous.indexOf(c.ref) + 1}ª volta` : 'Volta precedente', c.ref) : null,
         !ultima && c.previous ? volta('rif', 'Scheda scorsa, ultima volta', c.previous.at(-1)) : null,

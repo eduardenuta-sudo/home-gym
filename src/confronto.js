@@ -1,6 +1,6 @@
 // Quali volte di un esercizio mettere a confronto: scheda di adesso e scheda scorsa. Logica pura.
 import { historyIds } from './domain.js';
-import { performance, judge, equivalence, nextGoal, mergeEntries, isSetDone } from './forza.js';
+import { performance, judge, equivalence, nextGoal, mergeEntries, isSetDone, judgeVolume } from './forza.js';
 
 // Tutte le volte in cui l'esercizio ha almeno una serie fatta (allenamento in corso compreso), dalla più vecchia.
 export const exerciseHits = (sessions, exerciseId) =>
@@ -75,6 +75,7 @@ export const comparison = ({ exerciseId, mode, schedaId, sessions, schede }) => 
     ref,
     inCorso,
     result: giudicare ? judge(last.perf, ref.perf) : null,
+    volumeResult: giudicare ? judgeVolume(last.perf, ref.perf) : null,
     record: previous ? Math.max(...previous.map((h) => h.perf.score)) : null,
     recordHit: previous ? previous.reduce((a, b) => (b.perf.score > a.perf.score ? b : a)) : null,
     equivalence: giudicare ? equivalence(last.perf, ref.perf) : null,

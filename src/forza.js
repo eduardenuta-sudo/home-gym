@@ -50,6 +50,13 @@ export const performance = (sets) => {
 
 const segno = (n) => (n > 1e-9 ? 'better' : n < -1e-9 ? 'worse' : 'same');
 
+// Giudizio sul solo volume di lavoro (vista "Volume" di Progressi): non entra nei riepiloghi né nei muscoli.
+export const judgeVolume = (cur, prev) => {
+  if (!(prev.volume > 0) || cur.bodyweight !== prev.bodyweight) return { verdict: 'same', pct: null };
+  const pct = ((cur.volume - prev.volume) / prev.volume) * 100;
+  return { verdict: pct > BANDA_PCT ? 'better' : pct < -BANDA_PCT ? 'worse' : 'same', pct };
+};
+
 // Giudizio di `cur` rispetto a `prev`, nell'ordine fissato dal progetto.
 export const judge = (cur, prev) => {
   // Tra corpo libero e pesi una percentuale non vorrebbe dire niente.
