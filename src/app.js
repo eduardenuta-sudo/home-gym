@@ -9,6 +9,8 @@ import { renderBackup } from './views/backup.js';
 import { renderProgressi } from './views/progressi.js';
 import { renderEsercizio } from './views/esercizio.js';
 import { renderMuscoli } from './views/muscoli.js';
+import { correggiLatMachine, correggiScambioLuglio } from './correzioni.js';
+import { renderEsercizi } from './views/esercizi.js';
 import { h, toast } from './ui.js';
 import { chiudiScadute } from './autochiusura.js';
 import { navigate } from './rotta.js';
@@ -28,6 +30,7 @@ const routes = [
   [/^#\/progressi$/, renderProgressi],
   [/^#\/progressi\/(.+)$/, renderProgressi, ['gruppo']],
   [/^#\/muscoli$/, renderMuscoli],
+  [/^#\/esercizi$/, renderEsercizi],
   [/^#\/esercizio\/(.+)$/, renderEsercizio, ['id']],
 ];
 
@@ -65,7 +68,9 @@ const start = async () => {
   try {
     const dati = await db.exportAll();
     const uniti = unisciShoulder(dati) ?? dati;
-    const nuovi = applicaRuoli(uniti) ?? (uniti !== dati ? uniti : null);   // ruoli muscolari dal libro (campo in più, non toglie niente)
+    const lat = correggiLatMachine(uniti) ?? uniti;   // tre sedute con la Lat machine scritta come Pull down
+    const corretti = correggiScambioLuglio(lat) ?? lat;   // 09/07: peso e ripetizioni scambiati
+    const nuovi = applicaRuoli(corretti) ?? (corretti !== dati ? corretti : null);   // ruoli muscolari dal libro (campo in più, non toglie niente)
     if (nuovi) await db.replaceAll(nuovi);
   } catch (e) { console.error(e); }
 

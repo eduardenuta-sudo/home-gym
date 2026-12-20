@@ -27,10 +27,10 @@ export const renderProgressi = async ({ db, params = {}, navigate }) => {
     gruppi.get(g).push({ ex, data: ultima.session.date });
   }
 
-  // Pulsante verso l'andamento dei muscoli (sotto il titolo): si abbassa e poi si cambia schermata, come gli altri.
-  const muscoli = () => {
-    const b = h('button', { class: 'btn3d prog-mus' }, h('span', { class: 'gymtxt' }, 'Muscoli'));
-    b.addEventListener('click', () => { b.classList.add('premuto'); setTimeout(() => navigate('#/muscoli'), 260); });
+  // Pulsanti verso Muscoli ed Esercizi (sotto il titolo): si abbassano e poi si cambia schermata, come gli altri.
+  const verso = (testo, hash) => {
+    const b = h('button', { class: 'btn3d prog-mus' }, h('span', { class: 'gymtxt' }, testo));
+    b.addEventListener('click', () => { b.classList.add('premuto'); setTimeout(() => navigate(hash), 260); });
     return b;
   };
 
@@ -49,9 +49,10 @@ export const renderProgressi = async ({ db, params = {}, navigate }) => {
       h('img', { class: 'fig', src: 'img/progressi-gym.png', alt: '', width: 760, height: 801 }),
       h('img', { class: 'sag', src: 'img/progressi-gym-sagoma.png', alt: '', width: 760, height: 801 })),   // solo il disegno nero: serve all'apertura
     h('div', { class: 'inizia-tit prog-tit' }, h('span', { class: 'gymtxt' }, filtrato ? params.gruppo : 'Progressi')),
-    filtrato || gruppi.size === 0 ? null : muscoli(),
+    filtrato || gruppi.size === 0 ? null : verso('Muscoli', '#/muscoli'),
+    filtrato || gruppi.size === 0 ? null : verso('Esercizi', '#/esercizi'),
     gruppi.size === 0 ? h('p', { class: 'txt mute' }, 'Registra un allenamento per vedere i progressi.') : null,
-    [...gruppi.keys()].sort((a, b) => a.localeCompare(b, 'it')).map((g) => h('div', {},
+    (filtrato ? [...gruppi.keys()] : []).sort((a, b) => a.localeCompare(b, 'it')).map((g) => h('div', {},
       h('div', { class: 'cap prog-gruppo' }, g),
       gruppi.get(g).map(voce))));
 
