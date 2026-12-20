@@ -425,7 +425,8 @@ export const LIBRERIA = [
     "Deltoide anteriore",
     "Bicipite brachiale"
    ]
-  }
+  },
+  "avviso_immagini": "Nell'illustrazione del libro i manubri cambiano orientamento tra le due posizioni; il testo non prevede nessuna rotazione."
  },
  {
   "pagina": 45,
@@ -441,7 +442,11 @@ export const LIBRERIA = [
    "stabilizzatori": "Cuffia dei rotatori, Serrato anteriore"
   },
   "esecuzione": [
-   "Panca inclinata a 30-45°. Stessa tecnica delle croci su panca piana",
+   "Panca inclinata a 30-45°",
+   "Sdraiati con i manubri in alto e le braccia tese",
+   "Con i gomiti leggermente flessi (15-20°), apri le braccia con un movimento ad arco verso il basso fino a sentire lo stretch nel petto",
+   "Torna al centro contraendo il pettorale (non spingere con i tricipiti)",
+   "Mantieni la stessa flessione del gomito durante tutto il movimento",
    "Concentrati sul sentire l'allungamento del pettorale superiore"
   ],
   "movimenti": [
@@ -470,7 +475,19 @@ export const LIBRERIA = [
   ],
   "errori": [
    {
-    "t": "Stessi delle croci su panca piana + inclinazione eccessiva",
+    "t": "Flettere troppo i gomiti",
+    "d": "Lo trasforma in un press"
+   },
+   {
+    "t": "Scendere troppo",
+    "d": "Stress eccessivo sulla capsula della spalla"
+   },
+   {
+    "t": "Usare un peso eccessivo",
+    "d": "Si perde il controllo dell'arco di movimento"
+   },
+   {
+    "t": "Inclinazione eccessiva",
     "d": ""
    }
   ],
@@ -479,7 +496,8 @@ export const LIBRERIA = [
    "synergists": [
     "Deltoide anteriore"
    ]
-  }
+  },
+  "avviso_immagini": "Nell'illustrazione del libro i manubri cambiano orientamento tra le due posizioni; il testo non prevede nessuna rotazione."
  },
  {
   "pagina": 46,
@@ -994,10 +1012,11 @@ export const LIBRERIA = [
    "stabilizzatori": "Cuffia dei rotatori, Core"
   },
   "esecuzione": [
-   "Stessa posizione delle spinte con manubri, ma con i palmi che si fronteggiano",
-   "La presa neutra riduce lo stress sulla spalla",
-   "Abbassare i manubri tenendoli vicini al torso",
-   "Spingere verso l'alto mantenendo la presa neutra"
+   "Sdraiati su panca piana con un manubrio in ogni mano, appoggiati sulle cosce prima di sdraiarti",
+   "Porta i manubri al petto con una spinta delle ginocchia",
+   "Tieni i palmi che si fronteggiano (presa neutra): la presa neutra riduce lo stress sulla spalla",
+   "Abbassa i manubri tenendoli vicini al torso, finché i gomiti non sono all'altezza del petto",
+   "Spingi verso l'alto mantenendo la presa neutra, avvicinando leggermente i manubri"
   ],
   "esecuzione_nota": "Vantaggio: Più sicuro per spalle problematiche. Maggiore attivazione del tricipite rispetto alla presa prona.",
   "movimenti": [
@@ -4193,7 +4212,10 @@ export const LIBRERIA = [
   },
   "esecuzione": [
    "In piedi, bilanciere EZ con presa supina sulle curve interne",
-   "Stesso movimento del curl con bilanciere dritto",
+   "Gomiti aderenti al corpo, fermi durante tutto il movimento",
+   "Fletti i gomiti portando il bilanciere verso le spalle",
+   "Contrai i bicipiti in cima senza muovere i gomiti in avanti",
+   "Scendi in modo controllato fino alla completa estensione senza iperestendere",
    "La curvatura del bilanciere EZ riduce lo stress sui polsi"
   ],
   "esecuzione_nota": "La posizione semi-supinata riduce leggermente l'attivazione dei bicipiti rispetto al bilanciere dritto, ma è più comoda per persone con problemi ai polsi o ai gomiti.",
@@ -4210,12 +4232,20 @@ export const LIBRERIA = [
   "reclutamento": [],
   "errori": [
    {
-    "t": "Stessi del bilanciere dritto",
-    "d": "slancio, gomiti in avanti, iperestensione"
+    "t": "Oscillare il corpo",
+    "d": "'Cheat curl' riduce l'isolamento"
+   },
+   {
+    "t": "Muovere i gomiti in avanti",
+    "d": "Coinvolge il deltoide anteriore"
+   },
+   {
+    "t": "Iperestendere in basso",
+    "d": "Stress sul tendine del bicipite"
    },
    {
     "t": "Presa sulle curve esterne",
-    "d": "diventa semi-pronata"
+    "d": "Diventa semi-pronata"
    }
   ],
   "app": {
