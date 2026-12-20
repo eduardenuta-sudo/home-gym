@@ -729,3 +729,8 @@ button.tit-rinomina .ico svg { width: 22px; height: 22px; stroke-width: 2.2; }
 .ser-elenco { margin: 8px 0 0; padding-left: 20px; font-size: 15px; color: var(--text); line-height: 1.4; }
 .mus-tile .mus-es { font-size: 16px; line-height: 1.15; min-height: 2.3em; }
 button.mus-riga.es-riga { display: block; width: 100%; }
+/* Cerchietto «i» al centro della testata dell'esercizio */
+.info-es { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--ink); background: rgba(255, 255, 255, .18); color: var(--ink); font: italic 800 17px/1 Georgia, serif; padding: 0; display: inline-flex; align-items: center; justify-content: center; text-transform: none; }
+.info-es:active { transform: translateY(2px); }
+.done-row { cursor: pointer; }
+.done-row .dx { display: flex; align-items: center; gap: 12px; flex: none; white-space: nowrap; }

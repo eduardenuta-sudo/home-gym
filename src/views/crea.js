@@ -2,7 +2,8 @@ import { h, icon, modal, confirmBox, todayIso, uid } from '../ui.js';
 import { archiveScheda } from '../domain.js';
 import { openHistory } from './storico-popup.js';
 import { playIntro, ripristinaVetri } from '../intro.js';
-import { apriLibreria, cercaInLibreria, trovaFamiglia, datiEsercizio, nomiEsistenti } from './libreria.js';
+import { famigliaDi } from '../famiglia-di.js';
+import { apriLibreria, cercaInLibreria, datiEsercizio, nomiEsistenti } from './libreria.js';
 
 const PETTO = [0.364, 0.597];   // il petto nella figura (img/crea-gym.png)
 const VICINO = 11;            // ingrandimento di partenza della sagoma: lo schermo è tutto nero
@@ -93,7 +94,7 @@ export const renderCrea = async ({ db, params, navigate }) => {
       h('div', { class: 'nm' }, `${idx + 1} · ${ex?.name ?? '?'}`, h('small', {}, ex?.muscleTarget ?? '')),
       h('button', { class: 'mini-btn', 'aria-label': 'Sposta su', disabled: idx === 0, onclick: () => move(it, -1) }, rotate(icon('chevronDown'), 180)),
       h('button', { class: 'mini-btn', 'aria-label': 'Sposta giù', disabled: idx === total - 1, onclick: () => move(it, 1) }, icon('chevronDown')),
-      ex?.libFamiglia && trovaFamiglia(ex.libFamiglia) ? h('button', { class: 'mini-btn', 'aria-label': 'Informazioni sull\'esercizio', onclick: () => apriLibreria({ soloEsercizio: trovaFamiglia(ex.libFamiglia), modalita: it.mode }) }, 'i') : null,
+      famigliaDi(ex, it.mode) ? h('button', { class: 'mini-btn', 'aria-label': 'Informazioni sull\'esercizio', onclick: () => { const f = famigliaDi(ex, it.mode); apriLibreria({ soloEsercizio: f.fam, modalita: f.modalita }); } }, 'i') : null,
       editing ? h('button', { class: 'mini-btn', onclick: () => rename(ex) }, 'Rinomina') : null,
       h('button', { class: 'mini-btn danger', onclick: () => remove(it) }, 'Togli'));
   };
