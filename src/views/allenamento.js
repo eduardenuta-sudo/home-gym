@@ -255,7 +255,7 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
       onkeydown: (e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); apri(); } } },
       h('span', {}, `${idx + 1} · ${ex?.name ?? '?'}`, entry.mode ? h('small', { class: 'rmodo' }, ` · ${entry.mode}`) : null),
       h('span', { class: 'dx' },
-        f ? h('button', { class: 'info-es', 'aria-label': 'Informazioni sull\'esercizio', onclick: (e) => { e.stopPropagation(); apriLibreria({ soloEsercizio: f.fam, modalita: f.modalita }); } }, 'i') : null,
+        f ? h('button', { class: 'info-es', 'aria-label': 'Informazioni sull\'esercizio', onclick: (e) => { e.stopPropagation(); apriLibreria({ soloEsercizio: f.fam, modalita: f.modalita, indietroA: `Scheda ${scheda.name}` }); } }, 'i') : null,
         isEntryDone(entry) ? h('span', { class: 'ck', html: '' }, icon('check')) : h('span', { class: 'todo' }, 'da fare')));
   };
 
@@ -526,7 +526,7 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
     const card = h('div', { class: 'card' },
       h('div', { class: 'hd', role: 'button', tabindex: '0', 'aria-expanded': 'true', 'aria-label': 'Chiudi l\'esercizio', onclick: () => { activeIdx = -1; if (saved) persist(); render(); } }, h('span', {}, `${idx + 1} · ${ex.name}`),
         // Cerchietto «i» al centro della riga: la scheda del libro per questo esercizio, in una finestra (non chiude la scheda).
-        famigliaDi(ex, entry.mode) ? h('button', { class: 'info-es', 'aria-label': 'Informazioni sull\'esercizio', onclick: (e) => { e.stopPropagation(); const f = famigliaDi(ex, entry.mode); apriLibreria({ soloEsercizio: f.fam, modalita: f.modalita }); } }, 'i') : null,
+        famigliaDi(ex, entry.mode) ? h('button', { class: 'info-es', 'aria-label': 'Informazioni sull\'esercizio', onclick: (e) => { e.stopPropagation(); const f = famigliaDi(ex, entry.mode); apriLibreria({ soloEsercizio: f.fam, modalita: f.modalita, indietroA: `Scheda ${scheda.name}` }); } }, 'i') : null,
         h('small', {}, (ex.muscleTarget || '').split('(')[0].trim().toUpperCase())),
       h('div', { class: 'bd' },
         h('div', { class: 'modo-fila' },

@@ -58,11 +58,11 @@ const corpo = (e) => {
 };
 
 // Scheda di una modalità di un esercizio (es. «Panca piana · manubri»). `sceglie`, se c'è, aggiunge «Aggiungi alla scheda».
-export const schedaEsercizio = (fam, { indietro, sceglie, modalita } = {}) => {
+export const schedaEsercizio = (fam, { indietro, sceglie, modalita, testoIndietro = 'Libreria' } = {}) => {
   const v = fam.varianti.find((x) => norm(x.modalita) === norm(modalita)) ?? fam.varianti[0];
   const e = scheda(v.pagina);
   return h('div', { class: 'lib' },
-    indietro ? h('button', { class: 'back', onclick: indietro }, icon('chevronLeft'), 'Libreria') : null,
+    indietro ? h('button', { class: 'back', onclick: indietro }, icon('chevronLeft'), testoIndietro) : null,
     h('div', { class: 'cap' }, fam.gruppo),
     h('h1', { class: 'lib-tit' }, fam.nome, fam.varianti.length > 1 || v.modalita ? h('small', { class: 'lib-mod' }, ` · ${v.modalita}`) : null),
     ...corpo(e).filter(Boolean),
@@ -70,7 +70,8 @@ export const schedaEsercizio = (fam, { indietro, sceglie, modalita } = {}) => {
 };
 
 // Finestra con l'elenco degli esercizi; toccandone uno si apre la scheda. Con `soloEsercizio` si apre direttamente quella scheda.
-export const apriLibreria = ({ sceglie, soloEsercizio, modalita } = {}) => {
+// Con `soloEsercizio`, «indietroA» è la scritta del pulsante indietro (la scheda da cui si arriva), che chiude la finestra.
+export const apriLibreria = ({ sceglie, soloEsercizio, modalita, indietroA } = {}) => {
   let gruppo = null;
   let testo = '';
   const sheet = h('div', { class: 'lib-sheet' });
@@ -78,7 +79,7 @@ export const apriLibreria = ({ sceglie, soloEsercizio, modalita } = {}) => {
   const chiudi = () => m.close();
   const apri = (fam, mod) => {
     sheet.replaceChildren(schedaEsercizio(fam, {
-      indietro: soloEsercizio ? chiudi : disegna, modalita: mod,
+      indietro: soloEsercizio ? chiudi : disegna, modalita: mod, testoIndietro: soloEsercizio && indietroA ? indietroA : undefined,
       sceglie: sceglie ? (x, mod) => { chiudi(); sceglie(x, mod); } : null,
     }));
     m.sheet.scrollTop = 0;

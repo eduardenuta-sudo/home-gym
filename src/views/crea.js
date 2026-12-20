@@ -94,7 +94,7 @@ export const renderCrea = async ({ db, params, navigate }) => {
       h('div', { class: 'nm' }, `${idx + 1} · ${ex?.name ?? '?'}`, h('small', {}, ex?.muscleTarget ?? '')),
       h('button', { class: 'mini-btn', 'aria-label': 'Sposta su', disabled: idx === 0, onclick: () => move(it, -1) }, rotate(icon('chevronDown'), 180)),
       h('button', { class: 'mini-btn', 'aria-label': 'Sposta giù', disabled: idx === total - 1, onclick: () => move(it, 1) }, icon('chevronDown')),
-      famigliaDi(ex, it.mode) ? h('button', { class: 'mini-btn', 'aria-label': 'Informazioni sull\'esercizio', onclick: () => { const f = famigliaDi(ex, it.mode); apriLibreria({ soloEsercizio: f.fam, modalita: f.modalita }); } }, 'i') : null,
+      famigliaDi(ex, it.mode) ? h('button', { class: 'mini-btn', 'aria-label': 'Informazioni sull\'esercizio', onclick: () => { const f = famigliaDi(ex, it.mode); apriLibreria({ soloEsercizio: f.fam, modalita: f.modalita, indietroA: name.trim() ? `Scheda ${name.trim()}` : 'Scheda' }); } }, 'i') : null,
       editing ? h('button', { class: 'mini-btn', onclick: () => rename(ex) }, 'Rinomina') : null,
       h('button', { class: 'mini-btn danger', onclick: () => remove(it) }, 'Togli'));
   };
