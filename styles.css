@@ -21,7 +21,7 @@ body {
   font-family: -apple-system, "SF Pro Display", "Helvetica Neue", system-ui, sans-serif;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   overflow-x: hidden;
-  font-size: 17px; /* testo base a 17px, come da preferenza dell'utente */
+  font-size: 17px; /* testo base a 17px, come da preferenza di l'utente */
 }
 #app { max-width: 520px; margin: 0 auto; padding: 16px 15px 40px; }
 h1 { font-size: 26px; margin: 2px 0 12px; font-weight: 700; letter-spacing: -.01em; }
@@ -200,7 +200,7 @@ textarea.field-line { text-align: left; font-size: 16px; font-weight: 500; color
 .last.collapsed .fold { width: 24px; height: 24px; }
 .last .trow { justify-content: space-between; }
 
-/* ---- Profondità (richiesta dell'utente, 27/11/2026) ----
+/* ---- Profondità (richiesta di l'utente, 27/11/2026) ----
    Riquadri e pulsanti vengono avanti: una faccia più chiara, un filo di luce sopra, un "labbro" scuro pieno
    sotto (si vede anche su fondo nero) e un'ombra sfumata. Campi e quadranti dei dati vanno indietro, incassati. */
 body { background: linear-gradient(170deg, #23252b 0%, #15161a 55%, #1a1b20 100%) fixed; }
@@ -632,7 +632,7 @@ button.btn3d.prog-es .s { font-size: 15px; }
 /* Muscoli: tre viste (Linee, Riquadri, Classifica), colori fluo per gruppo; il pulsante "Muscoli" sta in Progressi */
 button.btn3d.prog-mus { margin: 0 0 18px; padding: 16px 12px; }
 button.btn3d.prog-mus .gymtxt { font-size: 17px; }
-.prog-tabs.mus-tabs { grid-template-columns: repeat(3, 1fr); }
+.prog-tabs.mus-tabs { grid-template-columns: repeat(4, 1fr); }
 .prog-tabs.mus-tabs .prog-chip { padding: 9px 4px; font-size: 16px; }
 .mus-chips, .mus-griglia { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
 .mus-chip, .mus-tile, .mus-riga { background: rgba(13, 15, 21, .92); color: var(--white); font: inherit; text-align: left; border-radius: 14px;
@@ -678,3 +678,52 @@ button.tit-rinomina .ico svg { width: 22px; height: 22px; stroke-width: 2.2; }
 
 /* Allenamento: sostituire l'esercizio (in fondo al riquadro, discreto) */
 .sost-btn { display: block; margin: 14px auto 4px; background: none; border: var(--hair) solid var(--lime-soft); border-radius: 12px; color: var(--lime); padding: 10px 16px; font-size: 15px; font-weight: 700; }
+
+/* Libreria esercizi dai libri (schede con immagini e testo del libro) */
+.lib-sheet { min-height: 40vh; }
+.lib-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.lib-gruppi { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 12px; }
+.lib-chip { background: none; border: var(--hair) solid var(--lime-soft); color: var(--text); border-radius: 10px; padding: 7px 11px; font-size: 14px; font-weight: 600; }
+.lib-chip.on { background: rgba(166, 226, 46, .18); color: var(--lime); border-color: var(--lime); }
+.lib-riga { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: var(--card); border: var(--hair) solid var(--lime-soft); border-radius: 16px; padding: 8px 12px 8px 8px; margin-bottom: 8px; color: var(--text); }
+.lib-riga img { width: 64px; height: 56px; object-fit: contain; background: #efe9dc; border-radius: 10px; flex: none; }
+.lib-riga .lib-nm { flex: 1; min-width: 0; font-size: 16px; line-height: 1.25; }
+.lib-riga small { display: block; color: var(--mute); font-size: 12px; margin-top: 2px; }
+.lib .back { margin-bottom: 4px; }
+.lib-tit { font-size: 25px; line-height: 1.15; margin: 2px 0 8px; }
+.lib-nota { font-size: 15px; margin: 0 0 8px; }
+.lib-box { background: var(--card); border: var(--line1) solid var(--lime); border-radius: 22px; padding: 14px 16px; margin: 10px 0; }
+.lib-box p { margin: 4px 0; line-height: 1.45; }
+.lib-box ul { margin: 0; padding-left: 20px; line-height: 1.45; }
+.lib-box li { margin: 3px 0; }
+.lib-h { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--green); margin: 0 0 8px; }
+.lib-box:nth-of-type(1) b { color: var(--yellow); }
+.lib-imgs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.lib-imgs.uno { grid-template-columns: 1fr; }
+.lib-im { background: var(--field); border: var(--hair) solid var(--lime-soft); border-radius: 16px; padding: 6px; text-align: center; }
+.lib-im img { width: 100%; height: 190px; object-fit: contain; border-radius: 10px; display: block; background: #efe9dc; }
+.lib-imgs.uno .lib-im img { height: auto; max-height: 220px; }
+.lib-im span { display: block; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--green); font-weight: 700; margin-top: 6px; }
+.lib-fonte { font-size: 13px; color: var(--mute); margin: 12px 0; }
+.lib-sfoglia { display: block; width: 100%; min-height: 52px; background: none; border: var(--line1) solid var(--lime); color: var(--lime); border-radius: 18px; font-size: 15px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.suggest .sug-lib { border-style: dashed; color: var(--yellow); }
+
+.lib-mod { font-size: 18px; font-weight: 600; color: var(--green); }
+
+/* Muscoli: vista Serie e peso dei sinergici */
+.prog-tabs.mus-tabs .prog-chip { font-size: 15px; }
+.mus-spiega { font-size: 15px; margin: 2px 0 8px; }
+.mus-peso { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 12px; color: var(--mute); font-size: 15px; }
+.mus-peso .prog-tabs { grid-template-columns: repeat(2, 64px); margin: 0; }
+.mus-peso .prog-chip { min-height: 36px; padding: 6px 4px; font-size: 16px; }
+.ser-riga { display: block; width: 100%; background: rgba(13, 15, 21, .92); color: var(--white); font: inherit; text-align: left; border: var(--line1) solid color-mix(in srgb, var(--c) 55%, transparent); border-radius: 14px; padding: 10px 12px 12px; margin-bottom: 12px; box-shadow: 0 0 10px color-mix(in srgb, var(--c) 28%, transparent); }
+.ser-riga .mus-nome { color: var(--c); text-shadow: 0 0 8px var(--c); }
+.ser-riga .mus-nome small { font-size: 14px; color: var(--mute); text-shadow: none; }
+.ser-val { white-space: nowrap; }
+.ser-nota { margin: 6px 0 0; font-size: 15px; }
+.ser-barra { position: relative; height: 14px; margin-top: 8px; border-radius: 7px; background: #0d0f15; overflow: hidden; }
+.ser-barra .fascia { position: absolute; top: 0; bottom: 0; left: 33.33%; width: 33.33%; background: rgba(166, 226, 46, .22); }
+.ser-barra .val { position: absolute; top: 3px; left: 0; height: 8px; border-radius: 4px; background: var(--c); box-shadow: 0 0 8px var(--c); }
+.ser-storico { display: flex; align-items: flex-end; gap: 4px; height: 26px; margin-top: 8px; }
+.ser-storico i { flex: 1; max-width: 22px; background: color-mix(in srgb, var(--c) 70%, transparent); border-radius: 3px 3px 0 0; }
+.ser-elenco { margin: 8px 0 0; padding-left: 20px; font-size: 15px; color: var(--text); line-height: 1.4; }

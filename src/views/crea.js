@@ -2,6 +2,7 @@ import { h, icon, modal, confirmBox, todayIso, uid } from '../ui.js';
 import { archiveScheda } from '../domain.js';
 import { openHistory } from './storico-popup.js';
 import { playIntro, ripristinaVetri } from '../intro.js';
+import { apriLibreria, cercaInLibreria, trovaFamiglia, datiEsercizio, nomiEsistenti } from './libreria.js';
 
 const PETTO = [0.364, 0.597];   // il petto nella figura (img/crea-gym.png)
 const VICINO = 11;            // ingrandimento di partenza della sagoma: lo schermo è tutto nero
@@ -92,6 +93,7 @@ export const renderCrea = async ({ db, params, navigate }) => {
       h('div', { class: 'nm' }, `${idx + 1} · ${ex?.name ?? '?'}`, h('small', {}, ex?.muscleTarget ?? '')),
       h('button', { class: 'mini-btn', 'aria-label': 'Sposta su', disabled: idx === 0, onclick: () => move(it, -1) }, rotate(icon('chevronDown'), 180)),
       h('button', { class: 'mini-btn', 'aria-label': 'Sposta giù', disabled: idx === total - 1, onclick: () => move(it, 1) }, icon('chevronDown')),
+      ex?.libFamiglia && trovaFamiglia(ex.libFamiglia) ? h('button', { class: 'mini-btn', 'aria-label': 'Informazioni sull\'esercizio', onclick: () => apriLibreria({ soloEsercizio: trovaFamiglia(ex.libFamiglia), modalita: it.mode }) }, 'i') : null,
       editing ? h('button', { class: 'mini-btn', onclick: () => rename(ex) }, 'Rinomina') : null,
       h('button', { class: 'mini-btn danger', onclick: () => remove(it) }, 'Togli'));
   };
@@ -130,7 +132,9 @@ export const renderCrea = async ({ db, params, navigate }) => {
       sug.replaceChildren(...exList
         .filter((e) => q && norm(e.name).includes(q) && !inList(e.id))
         .slice(0, 6)
-        .map((e) => h('button', { onclick: () => add(e) }, e.name)));
+        .map((e) => h('button', { onclick: () => add(e) }, e.name)),
+      ...cercaInLibreria(input.value).slice(0, 6)
+        .map(({ fam, modalita }) => h('button', { class: 'sug-lib', onclick: () => addDaLibreria(fam, modalita) }, `${fam.nome} · ${modalita}${fam.varianti.length > 1 ? '' : ' · libro'}`)));
       const known = exList.find((e) => norm(e.name) === q);
       extra.replaceChildren();
       if (q && !known) {
@@ -150,6 +154,29 @@ export const renderCrea = async ({ db, params, navigate }) => {
       draw();
     };
 
+    // Esercizio della libreria con la modalità scelta (es. «Panca piana · manubri»): va nell'esercizio che hai già con quel nome
+    // (stessa categoria, storico intatto) e gli si aggiunge solo quella modalità; se non c'è, se ne crea uno nuovo con muscolo e sinergici del libro.
+    const addDaLibreria = async (fam, modalita) => {
+      const mod = modalita ?? fam.varianti[0].modalita;
+      const dati = datiEsercizio(fam, mod);
+      const nomi = nomiEsistenti(fam, mod).map(norm);
+      let ex = exList.find((e) => e.libFamiglia === fam.nome) ?? nomi.map((n) => exList.find((e) => norm(e.name) === n)).find(Boolean);
+      if (!ex) {
+        ex = { id: uid('ex'), ...dati };
+        exList.push(ex); exById.set(ex.id, ex);
+      } else {
+        if (!(ex.modes ?? []).some((m) => norm(m) === norm(dati.modes[0]))) ex.modes = [...(ex.modes ?? []), dati.modes[0]];
+        ex.libFamiglia = ex.libFamiglia ?? fam.nome;
+        if (!ex.ruoli && dati.ruoli) ex.ruoli = dati.ruoli;
+      }
+      await db.put('exercises', ex);
+      if (inList(ex.id)) { alertBox(`«${ex.name}» è già nella scheda. La modalità «${dati.modes[0]}» è stata aggiunta: la scegli durante l'allenamento.`); return; }
+      const existing = items.find((i) => i.exerciseId === ex.id);
+      if (existing) { existing.hidden = false; existing.mode = dati.modes[0]; }
+      else items.push({ exerciseId: ex.id, order: items.length + 1, ...NEW_ITEM, mode: dati.modes[0] });
+      draw();
+    };
+
     const addBtn = h('button', { class: 'btn3d', onclick: async () => {
       const v = input.value.trim();
       if (!v) return;
@@ -164,7 +191,8 @@ export const renderCrea = async ({ db, params, navigate }) => {
       }
       add(ex);
     } }, h('span', { class: 'gymtxt' }, 'Aggiungi esercizio'));
-    return h('div', {}, input, sug, extra, h('div', { style: 'height:8px' }), addBtn);
+    const sfoglia = h('button', { class: 'btn-line lib-sfoglia', onclick: () => apriLibreria({ sceglie: addDaLibreria }) }, 'Sfoglia la libreria dei libri');
+    return h('div', {}, sfoglia, h('div', { style: 'height:8px' }), input, sug, extra, h('div', { style: 'height:8px' }), addBtn);
   };
 
   const review = async () => {

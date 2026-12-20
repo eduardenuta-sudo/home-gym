@@ -5,17 +5,18 @@ import { isSetDone } from './forza.js';
 export const GRUPPI = ['Petto', 'Schiena', 'Gambe', 'Spalle', 'Braccia', 'Addome', 'Altro'];
 export const COLORI = {
   Petto: '#00e5ff', Schiena: '#ff2bd6', Gambe: '#39ff14', Spalle: '#ffe600', Braccia: '#ff6a00', Addome: '#8f5bff', Altro: '#b4bac4',
+  Bicipiti: '#ff6a00', Tricipiti: '#3d8bff',
 };
 
 const GIORNO_MS = 86_400_000;
-const ATTESA = 14;       // giorni senza allenare prima che parta il calo stimato
+export const ATTESA = 14;       // giorni senza allenare prima che parta il calo stimato
 const CALO_SETT = 1;     // punti persi a settimana
 const CALO_MAX = 20;     // il calo non va oltre
-const ANTICIPO = 9;      // la stima finisce qualche giorno prima della ripresa, poi la linea piena sale al valore vero
+export const ANTICIPO = 9;      // la stima finisce qualche giorno prima della ripresa, poi la linea piena sale al valore vero
 
 export const giorno = (iso) => Math.floor(Date.parse(`${iso}T00:00:00Z`) / GIORNO_MS);
 export const isoDi = (g) => new Date(g * GIORNO_MS).toISOString().slice(0, 10);
-const settimana = (g) => Math.floor((g + 3) / 7);   // lunedì–domenica
+export const settimana = (g) => Math.floor((g + 3) / 7);   // lunedì–domenica
 
 // Per parole chiave, nell'ordine: "Femorali (Bicipite femorale)" deve finire nelle gambe, non nelle braccia.
 const REGOLE = [
@@ -51,7 +52,7 @@ export const muscoliScheda = (scheda, sessions, exercises) => {
 };
 
 // Punti tratteggiati di un muscolo fermo: piatti per ATTESA giorni, poi calo di CALO_SETT a settimana fino a CALO_MAX.
-const stima = (v, ultimo, fine) => {
+export const stima = (v, ultimo, fine) => {
   const inizio = ultimo + ATTESA;
   if (fine <= inizio) return [];
   const punti = [{ x: inizio, y: v, tipo: 'stima' }];

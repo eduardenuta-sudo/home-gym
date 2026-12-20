@@ -13,6 +13,7 @@ import { h, toast } from './ui.js';
 import { chiudiScadute } from './autochiusura.js';
 import { navigate } from './rotta.js';
 import { unisciShoulder } from './unione.js';
+import { applicaRuoli } from './ruoli.js';
 
 const routes = [
   [/^#\/inizia$/, renderInizia],
@@ -62,8 +63,10 @@ const start = async () => {
   // Shoulder press e Military press diventano un esercizio solo (una volta: poi non trova più niente da unire).
   // replaceAll è una sola transazione: se fallisce i dati restano com'erano e l'app si apre comunque.
   try {
-    const uniti = unisciShoulder(await db.exportAll());
-    if (uniti) await db.replaceAll(uniti);
+    const dati = await db.exportAll();
+    const uniti = unisciShoulder(dati) ?? dati;
+    const nuovi = applicaRuoli(uniti) ?? (uniti !== dati ? uniti : null);   // ruoli muscolari dal libro (campo in più, non toglie niente)
+    if (nuovi) await db.replaceAll(nuovi);
   } catch (e) { console.error(e); }
 
   // Allenamenti lasciati aperti da oltre mezz'ora: si chiudono da soli, all'ora dell'ultimo valore inserito.

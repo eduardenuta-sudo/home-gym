@@ -44,18 +44,19 @@ export const lastSession = (sessions, schedaId) => closedSessions(sessions, sche
 // Ultimo allenamento chiuso dall'utente (non dalla chiusura automatica per inattività).
 export const lastCompleteSession = (sessions, schedaId) => closedSessions(sessions, schedaId).find((s) => !s.autoClosed) ?? null;
 
-export const lastDone = (sessions, schedaId, exerciseId) => {
+// `mode` (facoltativo): solo gli allenamenti fatti con quella modalità ('' = senza modalità).
+export const lastDone = (sessions, schedaId, exerciseId, mode) => {
   for (const session of closedSessions(sessions, schedaId)) {
-    const entry = session.entries.find((e) => e.exerciseId === exerciseId && isEntryDone(e));
+    const entry = session.entries.find((e) => e.exerciseId === exerciseId && isEntryDone(e) && (mode === undefined || (e.mode ?? '') === mode));
     if (entry) return { session, entry };
   }
   return null;
 };
 
 // Esercizio mai fatto in questa scheda (né in quelle da cui discende): l'ultima volta fatta in qualsiasi altra scheda.
-export const lastDoneAnywhere = (sessions, exerciseId) => {
+export const lastDoneAnywhere = (sessions, exerciseId, mode) => {
   const tutte = [...new Set(sessions.map((s) => s.schedaId))];
-  return lastDone(sessions, tutte, exerciseId);
+  return lastDone(sessions, tutte, exerciseId, mode);
 };
 
 export const lastBoxState = (sessions, schedaId, exerciseId) => {
@@ -107,9 +108,18 @@ export const closedAloneText = (s) => {
 
 // Esercizio di un allenamento nuovo: serie vuote con i valori proposti dall'ultima volta (in questa scheda o, se non c'è, in un'altra).
 export const newEntry = (item, sessions, historyOf) => {
-  const ld = lastDone(sessions, historyOf, item.exerciseId) ?? lastDoneAnywhere(sessions, item.exerciseId);
+  const qui = lastDone(sessions, historyOf, item.exerciseId);
+  let ld = qui ?? lastDoneAnywhere(sessions, item.exerciseId);
+  // Esercizio aggiunto dalla libreria con una modalità scelta (item.mode): la prima volta in questa scheda si guardano gli allenamenti fatti
+  // con quella modalità (prima in questa scheda, poi in tutte); se lo storico non ha mai usato modalità, valgono quelli senza modalità.
+  // Altrimenti niente valori proposti: i pesi di un'altra modalità non c'entrano.
+  if (!qui && item.mode) {
+    const conModalita = sessions.some((x) => x.entries.some((e) => e.exerciseId === item.exerciseId && isEntryDone(e) && (e.mode ?? '') !== ''));
+    ld = lastDone(sessions, historyOf, item.exerciseId, item.mode) ?? lastDoneAnywhere(sessions, item.exerciseId, item.mode)
+      ?? (conModalita ? null : lastDoneAnywhere(sessions, item.exerciseId, ''));
+  }
   const sets = Array.from({ length: item.setCount }, (_, i) => ({ reps: null, kg: null, ...(ld ? proposedSet(ld.entry, i) : {}) }));
-  return { exerciseId: item.exerciseId, sets, note: '', restSec: item.restSec, mode: ld?.entry.mode ?? '' }; // modalità: parte da quella dell'ultima volta
+  return { exerciseId: item.exerciseId, sets, note: '', restSec: item.restSec, mode: qui?.entry.mode ?? item.mode ?? ld?.entry.mode ?? '' }; // modalità: parte da quella dell'ultima volta
 };
 
 // Sostituisce un esercizio della scheda con un altro, nella stessa posizione e con le stesse serie. Il vecchio resta tra i nascosti
