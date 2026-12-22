@@ -14,7 +14,7 @@ export const renderVisualizza = async ({ db, params, navigate }) => {
 
   const root = h('div', {});
   const outer = h('div', {}, h('div', { class: 'home-cielo' }));   // stessa grafica dell'allenamento: cielo, vetri, bordi verdi
-  ripristinaVetri(outer);
+  ripristinaVetri(outer, 'azzurro');
   outer.append(root);
   document.body.classList.add('verde');
   const destroy = () => document.body.classList.remove('verde');

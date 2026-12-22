@@ -38,6 +38,6 @@ export const renderArchivio = async ({ db, navigate }) => {
     el.append(b);
   }
   await Promise.all([...el.querySelectorAll('img')].map((i) => i.decode().catch(() => {})));
-  if (el.classList.contains('intro')) playIntro(el, PETTO, VICINO); else ripristinaVetri(el);
+  if (el.classList.contains('intro')) playIntro(el, PETTO, VICINO, 'azzurro'); else ripristinaVetri(el, 'azzurro');
   return el;
 };

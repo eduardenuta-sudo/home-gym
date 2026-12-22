@@ -48,15 +48,15 @@ export const renderHome = async ({ db, navigate }) => {
     return b;
   };
 
-  const backupBtn = btn('Backup', '#/backup');
+  const backupBtn = btn('Backup', '#/backup', { 'data-colore': 'azzurro' });
   if (backupAlert) backupBtn.prepend(h('span', { class: 'avviso', role: 'img', 'aria-label': 'Backup non fatto da più di 15 giorni', html: icons.warning }));
-  const small = h('div', { class: 'home-small' }, btn('Archivio', '#/archivio'), backupBtn);
-  const big = (label, hash) => { const b = btn(label, hash); b.classList.add('home-big'); return b; };
+  const small = h('div', { class: 'home-small' }, btn('Archivio', '#/archivio', { 'data-colore': 'azzurro' }), backupBtn);
+  const big = (label, hash, colore) => { const b = btn(label, hash, colore ? { 'data-colore': colore } : {}); b.classList.add('home-big'); return b; };
 
   el.append(
     big('Inizia allenamento', '#/inizia'),
-    big('Crea nuove schede', '#/crea'),
-    big('Progressi', '#/progressi'),
+    big('Crea nuove schede', '#/crea', 'viola'),
+    big('Progressi', '#/progressi', 'giallo'),
     small,
   );
   // Le immagini sono già pronte quando la Home compare: niente comparsa a pezzi.

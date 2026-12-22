@@ -233,11 +233,11 @@ export const renderCrea = async ({ db, params, navigate }) => {
   const apertura = nuova && !introFatta && !riduciMoto();
   if (nuova) introFatta = true;
   const outer = h('div', { class: apertura ? 'intro' : '' }, h('div', { class: 'home-cielo' }));
-  if (!apertura) ripristinaVetri(outer);
+  if (!apertura) ripristinaVetri(outer, 'viola');
   outer.append(el);
   if (apertura) {
     await Promise.all([...outer.querySelectorAll('img')].map((i) => i.decode().catch(() => {})));
-    playIntro(outer, PETTO, VICINO);
+    playIntro(outer, PETTO, VICINO, 'viola');
   }
   return { el: outer, destroy };
 };

@@ -10,6 +10,15 @@
   --ink: #06140e;
   --hair: 1px; --line1: 1px;
   --lime-soft: rgba(166, 226, 46, .62); /* bordo sottile uniforme dei riquadri piccoli */
+  --neon: #4dffa8;
+  --verde-vivo: #10e47a;
+  --verde-tema: #19d38a;
+  --a1: 52, 255, 160;
+  --a2: 36, 255, 148;
+  --a3: 16, 228, 122;
+  --a4: 25, 211, 138;
+  --a5: 166, 226, 46;
+  --a6: 10, 154, 166;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html { background: #0b0c0e; }
@@ -316,8 +325,8 @@ button { touch-action: manipulation; }
 
 /* In alto nell'allenamento: il nome della scheda è grande, la data piccola (dimensioni invertite) */
 .cap.tit-scheda { font-size: 30px; font-weight: 800; letter-spacing: .06em; line-height: 1.1; text-align: center; margin: 4px 0 2px;
-  color: #000; -webkit-text-stroke: 5px #4dffa8; paint-order: stroke fill;   /* lettere scure con il contorno verde, come la scritta dell'Archivio */
-  text-shadow: 0 0 6px rgba(52, 255, 160, .95), 0 0 16px rgba(36, 255, 148, .75), 0 0 34px rgba(36, 255, 148, .5), 0 0 60px rgba(36, 255, 148, .28); }   /* e l'alone verde dietro */
+  color: #000; -webkit-text-stroke: 5px var(--neon); paint-order: stroke fill;   /* lettere scure con il contorno verde, come la scritta dell'Archivio */
+  text-shadow: 0 0 6px rgba(var(--a1), .95), 0 0 16px rgba(var(--a2), .75), 0 0 34px rgba(var(--a2), .5), 0 0 60px rgba(var(--a2), .28); }   /* e l'alone verde dietro */
 h1.tit-data { font-size: 12px; margin: 6px 0 12px; text-align: center; }
 .done-row.fatto { text-transform: uppercase; }
 
@@ -343,27 +352,27 @@ h1.tit-data { font-size: 12px; margin: 6px 0 12px; text-align: center; }
 .hero-titolo { position: absolute; z-index: 2; left: 0; right: 0; top: 0; }   /* la scritta sta sopra la figura */
 .hero-titolo img { display: block; width: 100%; height: auto; }
 .hero-arco { position: absolute; inset: 0; }
-.hero-arco svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 5px rgba(52, 255, 160, .95)) drop-shadow(0 0 14px rgba(36, 255, 148, .7)) drop-shadow(0 0 30px rgba(36, 255, 148, .4)); }   /* bagliore lime come quello del personaggio */
-.hero-arco text { font-size: 100px; font-weight: 800; letter-spacing: 14px; fill: #000; stroke: #4dffa8; stroke-width: 13px; stroke-linejoin: round; paint-order: stroke fill; font-family: inherit; }   /* stile neon: lettere scure, contorno verde */
+.hero-arco svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 5px rgba(var(--a1), .95)) drop-shadow(0 0 14px rgba(var(--a2), .7)) drop-shadow(0 0 30px rgba(var(--a2), .4)); }   /* bagliore lime come quello del personaggio */
+.hero-arco text { font-size: 100px; font-weight: 800; letter-spacing: 14px; fill: #000; stroke: var(--neon); stroke-width: 13px; stroke-linejoin: round; paint-order: stroke fill; font-family: inherit; }   /* stile neon: lettere scure, contorno verde */
 /* Scritta in stile "Home Gym": maiuscolo, spaziata, neon (lettere scure con contorno verde e alone). Uguale sulla scritta grande e sui pulsanti. */
 .gymtxt { font-weight: 800; letter-spacing: .12em; text-transform: uppercase; line-height: 1.1; display: inline-block;
-  color: #000; -webkit-text-stroke: 3px #4dffa8; paint-order: stroke fill;
-  text-shadow: 0 0 5px rgba(52, 255, 160, .9), 0 0 14px rgba(36, 255, 148, .55); }   /* stile neon: lettere scure, contorno verde, alone */
+  color: #000; -webkit-text-stroke: 3px var(--neon); paint-order: stroke fill;
+  text-shadow: 0 0 5px rgba(var(--a1), .9), 0 0 14px rgba(var(--a2), .55); }   /* stile neon: lettere scure, contorno verde, alone */
 /* Pulsanti 3D della Home: bordo spesso di profondità, riflesso in alto, si abbassano quando li premi */
 button.btn3d { position: relative; display: flex; align-items: center; justify-content: center; text-align: center; width: 100%;
   padding: 22px 14px; margin: 0 0 24px; border: 1px solid var(--lime); border-radius: 24px;
   background: linear-gradient(180deg, #3f424d 0%, #25262d 45%, #17181d 100%);
-  box-shadow: 0 10px 0 #0b1203, 0 10px 0 1px rgba(166, 226, 46, .35), 0 22px 26px rgba(0, 0, 0, .7), inset 0 2px 0 rgba(255, 255, 255, .3), inset 0 -4px 0 rgba(0, 0, 0, .4);
+  box-shadow: 0 10px 0 #0b1203, 0 10px 0 1px rgba(var(--a5), .35), 0 22px 26px rgba(0, 0, 0, .7), inset 0 2px 0 rgba(255, 255, 255, .3), inset 0 -4px 0 rgba(0, 0, 0, .4);
   transform: translateY(0); transition: transform .28s var(--molla), box-shadow .28s var(--molla); }
 button.btn3d::after { content: ""; position: absolute; inset: 0 0 52% 0; border-radius: 24px 24px 60% 60% / 24px 24px 16px 16px;
   background: linear-gradient(rgba(255, 255, 255, .16), rgba(255, 255, 255, .02)); pointer-events: none; }
 button.btn3d .gymtxt { position: relative; z-index: 1; font-size: 20px; }
 button.btn3d:active, button.btn3d.premuto { transform: translateY(8px); transition-duration: .06s;
-  box-shadow: 0 2px 0 #0b1203, 0 2px 0 1px rgba(166, 226, 46, .35), 0 6px 10px rgba(0, 0, 0, .6), inset 0 2px 0 rgba(255, 255, 255, .2), inset 0 -4px 0 rgba(0, 0, 0, .4); }
+  box-shadow: 0 2px 0 #0b1203, 0 2px 0 1px rgba(var(--a5), .35), 0 6px 10px rgba(0, 0, 0, .6), inset 0 2px 0 rgba(255, 255, 255, .2), inset 0 -4px 0 rgba(0, 0, 0, .4); }
 .home-small { gap: 14px; margin-top: 0; }
 .home-small button.btn3d { flex: 1; width: auto; margin-bottom: 24px; }
 button.btn3d.resume { flex-direction: column; text-align: center; border-color: var(--green); }
-button.btn3d.resume .t { font-size: 20px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #000; -webkit-text-stroke: 3px #4dffa8; paint-order: stroke fill; text-shadow: 0 0 5px rgba(52, 255, 160, .9), 0 0 14px rgba(36, 255, 148, .55); position: relative; z-index: 1; }
+button.btn3d.resume .t { font-size: 20px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #000; -webkit-text-stroke: 3px var(--neon); paint-order: stroke fill; text-shadow: 0 0 5px rgba(var(--a1), .9), 0 0 14px rgba(var(--a2), .55); position: relative; z-index: 1; }
 button.btn3d.resume .s { position: relative; z-index: 1; }
 
 /* Home: sfondo più scuro con stelle e schegge di vetro */
@@ -411,7 +420,7 @@ button.scheda3d .s { position: relative; z-index: 1; font-size: 13px; color: var
 .arch-btns > button { flex: 1; border-radius: 12px; padding: 13px; font-size: 15px; font-weight: 800; }
 
 /* Schermata dell'allenamento: stessi colori della Home (verde delle immagini e dei vetri, sfondo più scuro) */
-body.verde { --lime: #10e47a; --lime-soft: rgba(16, 228, 122, .6); }
+body.verde { --lime: var(--verde-vivo); --lime-soft: rgba(var(--a3), .6); }
 body.verde .home-cielo ~ div:not(.intro-vetro) { position: relative; z-index: 1; }   /* il contenuto sta sopra ai frammenti di vetro */
 /* Schermata dell'allenamento: il corpo delle schede è un vetro opacizzato, sotto si intravedono i frammenti */
 body.verde .card, body.verde .done-row {
@@ -441,7 +450,7 @@ button.btn3d:active, button.btn3d.premuto { box-shadow: 0 3px 8px rgba(0, 0, 0, 
 
 
 /* Pulsante piccolo sotto ogni scheda nella schermata Inizia */
-.arch-btn { position: relative; z-index: 1; display: block; margin: 0 auto 40px; color: #19d38a; border-color: rgba(25, 211, 138, .55); background: rgba(10, 12, 14, .55); }
+.arch-btn { position: relative; z-index: 1; display: block; margin: 0 auto 40px; color: var(--verde-tema); border-color: rgba(var(--a4), .55); background: rgba(10, 12, 14, .55); }
 
 /* La scheda col suo pulsante archivio forma un gruppo: spazio stretto dentro, largo tra i gruppi */
 button.scheda3d:has(+ .arch-btn) { margin-bottom: 12px; }
@@ -449,10 +458,10 @@ button.scheda3d:has(+ .arch-btn) { margin-bottom: 12px; }
 /* TEMA VERDE in tutta l'app: bordi nel verde del tema e, sui pulsanti, contorno verde e ombra di verde sfumato (al posto del nero).
    I pulsanti rosa (azioni di avviso) seguono lo stesso schema nel loro colore. */
 :root {
-  --lime: #10e47a; --lime-soft: rgba(16, 228, 122, .6);
-  --glow-green: 0 10px 18px -8px rgba(16, 228, 122, .36), 0 3px 9px rgba(16, 228, 122, .15), inset 0 1px 0 rgba(255, 255, 255, .2);
+  --lime: var(--verde-vivo); --lime-soft: rgba(var(--a3), .6);
+  --glow-green: 0 10px 18px -8px rgba(var(--a3), .36), 0 3px 9px rgba(var(--a3), .15), inset 0 1px 0 rgba(255, 255, 255, .2);
   --glow-pink: 0 10px 18px -8px rgba(255, 61, 148, .36), 0 3px 9px rgba(255, 61, 148, .15), inset 0 1px 0 rgba(255, 255, 255, .25);
-  --glow-press: 0 2px 6px rgba(16, 228, 122, .21), inset 0 1px 0 rgba(255, 255, 255, .12);
+  --glow-press: 0 2px 6px rgba(var(--a3), .21), inset 0 1px 0 rgba(255, 255, 255, .12);
 }
 .mini-btn, .btn-line, .btn-solid, .add, .pm, .hist-btn, .tn-edit, .rs, .end, .nx, .home-small button:not(.btn3d) { box-shadow: var(--glow-green); }
 .btn-solid, .btn-line, .mini-btn, .end { border: var(--line1) solid var(--lime); }
@@ -460,40 +469,40 @@ button.scheda3d:has(+ .arch-btn) { margin-bottom: 12px; }
 .btn-pink, .del, .btn-line.scarta, .mini-btn.danger { box-shadow: var(--glow-pink); }
 .btn-pink, .del { border: 0; }
 .btn-line.scarta, .mini-btn.danger { border-color: var(--pink); }
-button.btn3d { box-shadow: 0 16px 26px -6px rgba(16, 228, 122, .3), 0 6px 14px rgba(16, 228, 122, .132), inset 0 2px 0 rgba(255, 255, 255, .3), inset 0 -4px 0 rgba(0, 0, 0, .4); }
-button.btn3d:active, button.btn3d.premuto { box-shadow: 0 3px 10px rgba(16, 228, 122, .24), inset 0 2px 0 rgba(255, 255, 255, .2), inset 0 -4px 0 rgba(0, 0, 0, .4); }
+button.btn3d { box-shadow: 0 16px 26px -6px rgba(var(--a3), .3), 0 6px 14px rgba(var(--a3), .132), inset 0 2px 0 rgba(255, 255, 255, .3), inset 0 -4px 0 rgba(0, 0, 0, .4); }
+button.btn3d:active, button.btn3d.premuto { box-shadow: 0 3px 10px rgba(var(--a3), .24), inset 0 2px 0 rgba(255, 255, 255, .2), inset 0 -4px 0 rgba(0, 0, 0, .4); }
 .mini-btn:active, .btn-line:active, .btn-solid:active, .add:active, .pm:active, .hist-btn:active, .tn-edit:active, .rs:active, .end:active, .nx:active { transform: translateY(2px); box-shadow: var(--glow-press); }
 .btn-pink:active, .del:active, .btn-line.scarta:active, .mini-btn.danger:active { transform: translateY(2px); box-shadow: 0 2px 6px rgba(255, 61, 148, .21), inset 0 1px 0 rgba(255, 255, 255, .12); }
 /* Pulsanti 3D: faccia più scura; ombra verde intensa ma corta (sotto il pulsante, non arriva a quelli vicini) */
 button.btn3d { background: linear-gradient(180deg, #1e2026 0%, #121317 45%, #0a0b0e 100%);
-  box-shadow: 0 8px 10px -6px rgba(16, 228, 122, .75), 0 3px 6px -3px rgba(16, 228, 122, .5), inset 0 2px 0 rgba(255, 255, 255, .2), inset 0 -4px 0 rgba(0, 0, 0, .45); }   /* ombra corta e intensa: finisce sotto il suo pulsante */
-button.btn3d:active, button.btn3d.premuto { box-shadow: 0 2px 6px -3px rgba(16, 228, 122, .6), inset 0 2px 0 rgba(255, 255, 255, .14), inset 0 -4px 0 rgba(0, 0, 0, .45); }
+  box-shadow: 0 8px 10px -6px rgba(var(--a3), .75), 0 3px 6px -3px rgba(var(--a3), .5), inset 0 2px 0 rgba(255, 255, 255, .2), inset 0 -4px 0 rgba(0, 0, 0, .45); }   /* ombra corta e intensa: finisce sotto il suo pulsante */
+button.btn3d:active, button.btn3d.premuto { box-shadow: 0 2px 6px -3px rgba(var(--a3), .6), inset 0 2px 0 rgba(255, 255, 255, .14), inset 0 -4px 0 rgba(0, 0, 0, .45); }
 button.btn3d::after { background: linear-gradient(rgba(255, 255, 255, .08), rgba(255, 255, 255, .01)); }
-button.btn3d .gymtxt, button.btn3d.resume .t { text-shadow: 0 0 8px rgba(52, 255, 160, .6), 0 0 22px rgba(36, 255, 148, .35); }
+button.btn3d .gymtxt, button.btn3d.resume .t { text-shadow: 0 0 8px rgba(var(--a1), .6), 0 0 22px rgba(var(--a2), .35); }
 /* Scritte "indietro" in alto (Home, Archivio, Scheda): stesso stile neon delle scritte dei pulsanti, ma senza il riquadro */
 .back { font-size: 19px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; gap: 6px; padding: 8px 0;
-  color: #000; -webkit-text-stroke: 3px #4dffa8; paint-order: stroke fill;
-  text-shadow: 0 0 6px rgba(52, 255, 160, .85), 0 0 16px rgba(36, 255, 148, .5); }
-.back .ico { color: #4dffa8; filter: drop-shadow(0 0 4px rgba(52, 255, 160, .9)) drop-shadow(0 0 10px rgba(36, 255, 148, .5)); }
+  color: #000; -webkit-text-stroke: 3px var(--neon); paint-order: stroke fill;
+  text-shadow: 0 0 6px rgba(var(--a1), .85), 0 0 16px rgba(var(--a2), .5); }
+.back .ico { color: var(--neon); filter: drop-shadow(0 0 4px rgba(var(--a1), .9)) drop-shadow(0 0 10px rgba(var(--a2), .5)); }
 .back .ico svg { width: 19px; height: 19px; stroke-width: 2.6; }
 /* Esercizi nell'allenamento: il nome è in stile neon (interno nero, contorno verde, alone) su fondo scuro.
    L'esercizio fatto si riconosce dal bordo verde acceso, dal verde tenue di fondo e dalla spunta piena. */
 .card > .hd { background: linear-gradient(180deg, #1f2127 0%, #0f1014 100%); border-bottom: var(--line1) solid var(--lime); }
 .card > .hd > span:first-child, .done-row > span:first-child {
   color: #000; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
-  -webkit-text-stroke: 3px #4dffa8; paint-order: stroke fill;
-  text-shadow: 0 0 6px rgba(52, 255, 160, .85), 0 0 16px rgba(36, 255, 148, .5); }
-.card > .hd small { color: #000; -webkit-text-stroke: 2px #4dffa8; paint-order: stroke fill; text-shadow: 0 0 5px rgba(52, 255, 160, .8); }
-.done-row .rmodo { -webkit-text-stroke: 2px #4dffa8; text-shadow: 0 0 5px rgba(52, 255, 160, .7); opacity: 1; }
+  -webkit-text-stroke: 3px var(--neon); paint-order: stroke fill;
+  text-shadow: 0 0 6px rgba(var(--a1), .85), 0 0 16px rgba(var(--a2), .5); }
+.card > .hd small { color: #000; -webkit-text-stroke: 2px var(--neon); paint-order: stroke fill; text-shadow: 0 0 5px rgba(var(--a1), .8); }
+.done-row .rmodo { -webkit-text-stroke: 2px var(--neon); text-shadow: 0 0 5px rgba(var(--a1), .7); opacity: 1; }
 .done-row:not(.fatto) { text-transform: none; }
 .done-row .todo { color: var(--mute); }
-body.verde .done-row.fatto { background: linear-gradient(180deg, rgba(25, 211, 138, .26) 0%, rgba(10, 154, 166, .14) 100%); border-color: var(--lime); }
+body.verde .done-row.fatto { background: linear-gradient(180deg, rgba(var(--a4), .26) 0%, rgba(var(--a6), .14) 100%); border-color: var(--lime); }
 .done-row.fatto .ck { background: linear-gradient(135deg, var(--green), var(--teal)); border-color: transparent; color: var(--ink); }
 /* Timer: "START/PAUSA" e il tempo in stile neon (interno nero, contorno verde, alone); "IMPOSTATO" resta fucsia */
-.gauge .lb { color: #000; -webkit-text-stroke: 4px #4dffa8; paint-order: stroke fill;
-  text-shadow: 0 0 7px rgba(52, 255, 160, .85), 0 0 20px rgba(36, 255, 148, .5); }
-.gauge .big { color: #000; font-weight: 800; -webkit-text-stroke: 6px #4dffa8; paint-order: stroke fill;
-  text-shadow: 0 0 9px rgba(52, 255, 160, .85), 0 0 26px rgba(36, 255, 148, .55), 0 0 48px rgba(36, 255, 148, .25); }
+.gauge .lb { color: #000; -webkit-text-stroke: 4px var(--neon); paint-order: stroke fill;
+  text-shadow: 0 0 7px rgba(var(--a1), .85), 0 0 20px rgba(var(--a2), .5); }
+.gauge .big { color: #000; font-weight: 800; -webkit-text-stroke: 6px var(--neon); paint-order: stroke fill;
+  text-shadow: 0 0 9px rgba(var(--a1), .85), 0 0 26px rgba(var(--a2), .55), 0 0 48px rgba(var(--a2), .25); }
 /* Pagine Crea e Backup nella nuova grafica: titoli di sezione neon, righe e riquadri a vetro */
 h2.gymtxt { font-size: 17px; display: block; margin: 20px 0 10px; }
 .crea-sub { text-align: center; margin: -6px 0 12px; position: relative; }
@@ -507,8 +516,8 @@ body.verde .list-row { background: linear-gradient(180deg, rgba(58, 60, 68, .42)
   background: linear-gradient(180deg, #1e2026 0%, #121317 45%, #0a0b0e 100%); border: 2px solid transparent;
   box-shadow: inset 0 2px 0 rgba(255, 255, 255, .2), inset 0 -4px 0 rgba(0, 0, 0, .45); }
 .btn-solid.inizia-top .it-t { font-size: 22px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase;
-  color: #000; -webkit-text-stroke: 3px #4dffa8; paint-order: stroke fill;
-  text-shadow: 0 0 7px rgba(52, 255, 160, 1), 0 0 20px rgba(36, 255, 148, .75);
+  color: #000; -webkit-text-stroke: 3px var(--neon); paint-order: stroke fill;
+  text-shadow: 0 0 7px rgba(var(--a1), 1), 0 0 20px rgba(var(--a2), .75);
   will-change: opacity; animation: pulsa-titolo 1.8s ease-in-out infinite; }   /* pulsa insieme al pulsante */
 /* "Start timer allenamento": nei colori del pulsante (gradiente ritagliato nelle lettere) e pulsa insieme al bordo */
 .btn-solid.inizia-top .it-s { margin: 0; padding: 10px 0 15px; line-height: 24px; font-size: 19px; font-weight: 800; background: var(--lancette); -webkit-background-clip: text; background-clip: text;
@@ -540,18 +549,18 @@ body.verde .list-row { background: linear-gradient(180deg, rgba(58, 60, 68, .42)
 .hint-del .ico svg { width: 12px; height: 12px; }
 /* "Termina / pausa allenamento" e riquadri "Tempo" / "Tonnellaggio oggi": stessa grafica neon (faccia scura, contorno verde, scritte nere con contorno e alone) */
 .end { background: linear-gradient(180deg, #1e2026 0%, #121317 45%, #0a0b0e 100%); border: var(--line1) solid var(--lime); border-radius: 22px; padding: 18px 14px;
-  box-shadow: 0 8px 10px -6px rgba(16, 228, 122, .75), 0 3px 6px -3px rgba(16, 228, 122, .5), inset 0 2px 0 rgba(255, 255, 255, .2), inset 0 -4px 0 rgba(0, 0, 0, .45);
+  box-shadow: 0 8px 10px -6px rgba(var(--a3), .75), 0 3px 6px -3px rgba(var(--a3), .5), inset 0 2px 0 rgba(255, 255, 255, .2), inset 0 -4px 0 rgba(0, 0, 0, .45);
   font-size: 16px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; white-space: nowrap;
-  color: #000; -webkit-text-stroke: 3px #4dffa8; paint-order: stroke fill; text-shadow: 0 0 6px rgba(52, 255, 160, .85), 0 0 16px rgba(36, 255, 148, .5); }
-.end:active { transform: translateY(3px); box-shadow: 0 2px 6px -3px rgba(16, 228, 122, .6), inset 0 2px 0 rgba(255, 255, 255, .14), inset 0 -4px 0 rgba(0, 0, 0, .45); }
-.stats .stat { color: #000; font-weight: 800; -webkit-text-stroke: 2px #4dffa8; paint-order: stroke fill; text-shadow: 0 0 4px rgba(52, 255, 160, .8), 0 0 10px rgba(36, 255, 148, .45); }
-.stats .stat b { color: #000; font-size: 22px; font-weight: 800; -webkit-text-stroke: 3px #4dffa8; paint-order: stroke fill; text-shadow: 0 0 5px rgba(52, 255, 160, .85), 0 0 14px rgba(36, 255, 148, .5); }
+  color: #000; -webkit-text-stroke: 3px var(--neon); paint-order: stroke fill; text-shadow: 0 0 6px rgba(var(--a1), .85), 0 0 16px rgba(var(--a2), .5); }
+.end:active { transform: translateY(3px); box-shadow: 0 2px 6px -3px rgba(var(--a3), .6), inset 0 2px 0 rgba(255, 255, 255, .14), inset 0 -4px 0 rgba(0, 0, 0, .45); }
+.stats .stat { color: #000; font-weight: 800; -webkit-text-stroke: 2px var(--neon); paint-order: stroke fill; text-shadow: 0 0 4px rgba(var(--a1), .8), 0 0 10px rgba(var(--a2), .45); }
+.stats .stat b { color: #000; font-size: 22px; font-weight: 800; -webkit-text-stroke: 3px var(--neon); paint-order: stroke fill; text-shadow: 0 0 5px rgba(var(--a1), .85), 0 0 14px rgba(var(--a2), .5); }
 /* Pulsanti delle finestre (uscita dall'allenamento, conferme…): stessa grafica neon degli altri pulsanti */
 .sheet .btn-line, .sheet .btn-solid, .sheet .btn-pink { flex: 1; min-height: 52px; border-radius: 18px; padding: 10px 8px; font-size: 14px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; line-height: 1.15;
   background: linear-gradient(180deg, #1e2026 0%, #121317 45%, #0a0b0e 100%); color: #000; paint-order: stroke fill; }
-.sheet .btn-line, .sheet .btn-solid { border: var(--line1) solid var(--lime); -webkit-text-stroke: 3px #4dffa8;
-  box-shadow: 0 8px 10px -6px rgba(16, 228, 122, .75), 0 3px 6px -3px rgba(16, 228, 122, .5), inset 0 2px 0 rgba(255, 255, 255, .2), inset 0 -4px 0 rgba(0, 0, 0, .45);
-  text-shadow: 0 0 5px rgba(52, 255, 160, .85), 0 0 14px rgba(36, 255, 148, .5); }
+.sheet .btn-line, .sheet .btn-solid { border: var(--line1) solid var(--lime); -webkit-text-stroke: 3px var(--neon);
+  box-shadow: 0 8px 10px -6px rgba(var(--a3), .75), 0 3px 6px -3px rgba(var(--a3), .5), inset 0 2px 0 rgba(255, 255, 255, .2), inset 0 -4px 0 rgba(0, 0, 0, .45);
+  text-shadow: 0 0 5px rgba(var(--a1), .85), 0 0 14px rgba(var(--a2), .5); }
 .sheet .btn-pink { border: var(--line1) solid var(--pink); -webkit-text-stroke: 3px #ff7ab8;
   box-shadow: 0 8px 10px -6px rgba(255, 61, 148, .75), 0 3px 6px -3px rgba(255, 61, 148, .5), inset 0 2px 0 rgba(255, 255, 255, .2), inset 0 -4px 0 rgba(0, 0, 0, .45);
   text-shadow: 0 0 5px rgba(255, 110, 180, .85), 0 0 14px rgba(255, 61, 148, .5); }
@@ -570,7 +579,7 @@ body.verde .list-row { background: linear-gradient(180deg, rgba(58, 60, 68, .42)
 .prog-sel { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 10px; }
 .prog-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
 .prog-chip { min-height: 42px; padding: 9px 14px; border-radius: 12px; border: var(--line1) solid #2a3140; background: #0d0f15; color: var(--mute); font: inherit; font-size: 17px; font-weight: 700; }
-.prog-chip.on { color: var(--white); border-color: #4dffa8; box-shadow: 0 0 12px rgba(52, 255, 160, .55), inset 0 0 10px rgba(52, 255, 160, .25); }
+.prog-chip.on { color: var(--white); border-color: var(--neon); box-shadow: 0 0 12px rgba(var(--a1), .55), inset 0 0 10px rgba(var(--a1), .25); }
 .prog-sub { text-align: center; color: var(--mute); font-size: 17px; margin: 0 0 4px; }
 .prog-grafico { background: rgba(9, 11, 16, .82); border-radius: 16px; padding: 4px 2px; }
 .prog-grafico svg { display: block; }
@@ -672,7 +681,7 @@ button.btn3d.prog-mus .gymtxt { font-size: 17px; }
 
 /* Visualizza: il nome della scheda è un pulsante (si tocca per rinominarla) */
 button.tit-rinomina { display: block; width: 100%; background: none; border: 0; color: inherit; font-family: inherit; cursor: pointer; }
-button.tit-rinomina .ico { display: inline-flex; vertical-align: middle; margin-left: 10px; color: #4dffa8; filter: drop-shadow(0 0 4px rgba(52, 255, 160, .9)); }
+button.tit-rinomina .ico { display: inline-flex; vertical-align: middle; margin-left: 10px; color: var(--neon); filter: drop-shadow(0 0 4px rgba(var(--a1), .9)); }
 button.tit-rinomina .ico svg { width: 22px; height: 22px; stroke-width: 2.2; }
 .cap.tit-scheda.tit-rinomina { margin-bottom: 20px; }
 
@@ -684,7 +693,7 @@ button.tit-rinomina .ico svg { width: 22px; height: 22px; stroke-width: 2.2; }
 .lib-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
 .lib-gruppi { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 12px; }
 .lib-chip { background: none; border: var(--hair) solid var(--lime-soft); color: var(--text); border-radius: 10px; padding: 7px 11px; font-size: 14px; font-weight: 600; }
-.lib-chip.on { background: rgba(166, 226, 46, .18); color: var(--lime); border-color: var(--lime); }
+.lib-chip.on { background: rgba(var(--a5), .18); color: var(--lime); border-color: var(--lime); }
 .lib-riga { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: var(--card); border: var(--hair) solid var(--lime-soft); border-radius: 16px; padding: 8px 12px 8px 8px; margin-bottom: 8px; color: var(--text); }
 .lib-riga img { width: 64px; height: 56px; object-fit: contain; background: #efe9dc; border-radius: 10px; flex: none; }
 .lib-riga .lib-nm { flex: 1; min-width: 0; font-size: 16px; line-height: 1.25; }
@@ -722,7 +731,7 @@ button.tit-rinomina .ico svg { width: 22px; height: 22px; stroke-width: 2.2; }
 .ser-val { white-space: nowrap; }
 .ser-nota { margin: 6px 0 0; font-size: 15px; }
 .ser-barra { position: relative; height: 14px; margin-top: 8px; border-radius: 7px; background: #0d0f15; overflow: hidden; }
-.ser-barra .fascia { position: absolute; top: 0; bottom: 0; left: 33.33%; width: 33.33%; background: rgba(166, 226, 46, .22); }
+.ser-barra .fascia { position: absolute; top: 0; bottom: 0; left: 33.33%; width: 33.33%; background: rgba(var(--a5), .22); }
 .ser-barra .val { position: absolute; top: 3px; left: 0; height: 8px; border-radius: 4px; background: var(--c); box-shadow: 0 0 8px var(--c); }
 .ser-storico { display: flex; align-items: flex-end; gap: 4px; height: 26px; margin-top: 8px; }
 .ser-storico i { flex: 1; max-width: 22px; background: color-mix(in srgb, var(--c) 70%, transparent); border-radius: 3px 3px 0 0; }
@@ -734,3 +743,65 @@ button.mus-riga.es-riga { display: block; width: 100%; }
 .info-es:active { transform: translateY(2px); }
 .done-row { cursor: pointer; }
 .done-row .dx { display: flex; align-items: center; gap: 12px; flex: none; white-space: nowrap; }
+
+/* Un colore per pagina (e per il suo pulsante in Home): stessi stili, cambiano solo queste variabili. */
+body[data-colore="viola"], button[data-colore="viola"] {
+  --lime: #834fd6;
+  --lime-soft: rgba(131, 79, 214, .6);
+  --green: #7d4fc6;
+  --teal: #5f389c;
+  --neon: #aa7ef0;
+  --verde-vivo: #834fd6;
+  --verde-tema: #7d4fc6;
+  --a1: 160, 110, 240;
+  --a2: 153, 100, 240;
+  --a3: 131, 79, 214;
+  --a4: 125, 79, 198;
+  --a5: 141, 97, 212;
+  --a6: 95, 56, 156;
+}
+body[data-colore="viola"] .home-cielo { background-image: url('img/home-cielo-viola.png'), linear-gradient(180deg, #030405 0%, #07080a 60%, #0a0b0e 100%); }
+body[data-colore="giallo"], button[data-colore="giallo"] {
+  --lime: #e4b610;
+  --lime-soft: rgba(228, 182, 16, .6);
+  --green: #d3ab19;
+  --teal: #a6840a;
+  --neon: #ffd84d;
+  --verde-vivo: #e4b610;
+  --verde-tema: #d3ab19;
+  --a1: 255, 211, 52;
+  --a2: 255, 208, 36;
+  --a3: 228, 182, 16;
+  --a4: 211, 171, 25;
+  --a5: 226, 187, 46;
+  --a6: 166, 132, 10;
+}
+body[data-colore="giallo"] .home-cielo { background-image: url('img/home-cielo-giallo.png'), linear-gradient(180deg, #030405 0%, #07080a 60%, #0a0b0e 100%); }
+body[data-colore="azzurro"], button[data-colore="azzurro"] {
+  --lime: #1081e4;
+  --lime-soft: rgba(16, 129, 228, .6);
+  --green: #197cd3;
+  --teal: #0a5da6;
+  --neon: #4dacff;
+  --verde-vivo: #1081e4;
+  --verde-tema: #197cd3;
+  --a1: 52, 160, 255;
+  --a2: 36, 153, 255;
+  --a3: 16, 129, 228;
+  --a4: 25, 124, 211;
+  --a5: 46, 142, 226;
+  --a6: 10, 93, 166;
+}
+body[data-colore="azzurro"] .home-cielo { background-image: url('img/home-cielo-azzurro.png'), linear-gradient(180deg, #030405 0%, #07080a 60%, #0a0b0e 100%); }
+body[data-colore="viola"] .mini-btn.danger { color: #ff3b30; border-color: #ff3b30; }
+body[data-colore="viola"] .intro:not(.go) .home-cielo, body .intro:not(.go) .home-cielo { background: #08090a; }
+body[data-colore="viola"], button[data-colore="viola"],
+body[data-colore="giallo"], button[data-colore="giallo"],
+body[data-colore="azzurro"], button[data-colore="azzurro"] {
+  --lip: #050506;
+  --raise: 0 4px 0 var(--lip), 0 16px 30px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(255, 255, 255, .16);
+  --raise-sm: 0 3px 0 var(--lip), 0 9px 16px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .2);
+  --raise-xs: 0 1px 0 var(--lip), 0 3px 7px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .2);
+  --glow-green: 0 10px 18px -8px rgba(var(--a3), .36), 0 3px 9px rgba(var(--a3), .15), inset 0 1px 0 rgba(255, 255, 255, .2);
+  --glow-press: 0 2px 6px rgba(var(--a3), .21), inset 0 1px 0 rgba(255, 255, 255, .12);
+}

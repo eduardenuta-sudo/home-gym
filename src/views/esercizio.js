@@ -167,7 +167,7 @@ export const renderEsercizio = async ({ db, params, navigate }) => {
     h('div', { class: 'topbar' }, h('button', { class: 'back', onclick: () => navigate('#/progressi') }, icon('chevronLeft'), 'Progressi')),
     exercise ? exercisePanel({ exercise, sessions, schede }) : h('p', { class: 'txt mute' }, 'Nessun dato per questo esercizio.'));
   const el = h('div', {}, h('div', { class: 'home-cielo' }));
-  ripristinaVetri(el);
+  ripristinaVetri(el, 'giallo');
   el.append(corpo);
   document.body.classList.add('verde');
   return { el, destroy: () => document.body.classList.remove('verde') };

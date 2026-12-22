@@ -1,4 +1,5 @@
 import { openDb } from './db.js';
+import { coloreDi } from './colori.js';
 import { renderHome } from './views/home.js';
 import { renderInizia } from './views/inizia.js';
 import { renderAllenamento } from './views/allenamento.js';
@@ -37,7 +38,7 @@ const routes = [
 
 // Immagini delle aperture delle altre pagine, chieste appena la prima schermata è pronta e tenute lì: al tocco non si aspetta la rete.
 let pronte = [];
-const preparaImmagini = () => { pronte = ['img/inizia-gym.png', 'img/inizia-gym-sagoma.png', 'img/archivio-gym.png', 'img/archivio-gym-sagoma.png', 'img/crea-gym.png', 'img/crea-gym-sagoma.png', 'img/progressi-gym.png', 'img/progressi-gym-sagoma.png', 'img/backup-gym.png', 'img/backup-gym-sagoma.png'].map((src) => Object.assign(new Image(), { src })); };
+const preparaImmagini = () => { pronte = ['img/inizia-gym.png', 'img/home-schegge-viola.png', 'img/home-schegge-giallo.png', 'img/home-schegge-azzurro.png', 'img/inizia-gym-sagoma.png', 'img/archivio-gym.png', 'img/archivio-gym-sagoma.png', 'img/crea-gym.png', 'img/crea-gym-sagoma.png', 'img/progressi-gym.png', 'img/progressi-gym-sagoma.png', 'img/backup-gym.png', 'img/backup-gym-sagoma.png'].map((src) => Object.assign(new Image(), { src })); };
 
 let current = null;
 
@@ -104,7 +105,7 @@ const start = async () => {
     try {
       const out = await view({ db, params, navigate: (h) => navigate(h) });
       current = out?.el ? out : { el: out };
-      const swap = () => { root.replaceChildren(current.el); window.scrollTo(0, 0); };
+      const swap = () => { document.body.dataset.colore = coloreDi(hash); root.replaceChildren(current.el); window.scrollTo(0, 0); };
       // Cambio di schermata morbido: la nuova entra sfumando sopra la vecchia (View Transitions, iOS 18+), senza scatti.
       // Dove non c'è, la nuova schermata entra comunque con la sua animazione.
       if (current.el.classList?.contains('intro')) {

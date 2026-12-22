@@ -130,7 +130,7 @@ export const renderMuscoli = async ({ db, navigate }) => {
   disegna();
 
   const el = h('div', {}, h('div', { class: 'home-cielo' }));
-  ripristinaVetri(el);
+  ripristinaVetri(el, 'giallo');
   el.append(corpo);
   document.body.classList.add('verde');
   return { el, destroy: () => document.body.classList.remove('verde') };

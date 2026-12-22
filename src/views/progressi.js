@@ -59,10 +59,10 @@ export const renderProgressi = async ({ db, params = {}, navigate }) => {
   const apertura = !filtrato && !introFatta && !riduciMoto();
   if (!filtrato) introFatta = true;
   const el = h('div', { class: apertura ? 'intro' : '' }, h('div', { class: 'home-cielo' }));
-  if (!apertura) ripristinaVetri(el);
+  if (!apertura) ripristinaVetri(el, 'giallo');
   el.append(corpo);
   document.body.classList.add('verde');
   await Promise.all([...el.querySelectorAll('img')].map((i) => i.decode().catch(() => {})));
-  if (apertura) playIntro(el, PETTO, VICINO);
+  if (apertura) playIntro(el, PETTO, VICINO, 'giallo');
   return { el, destroy: () => document.body.classList.remove('verde') };
 };

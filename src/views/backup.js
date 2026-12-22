@@ -108,10 +108,10 @@ export const renderBackup = async ({ db, navigate }) => {
   const apertura = !introFatta && !riduciMoto();
   introFatta = true;
   const outer = h('div', { class: apertura ? 'intro' : '' }, h('div', { class: 'home-cielo' }));
-  if (!apertura) ripristinaVetri(outer);
+  if (!apertura) ripristinaVetri(outer, 'azzurro');
   outer.append(el);
   document.body.classList.add('verde');
   await Promise.all([...outer.querySelectorAll('img')].map((i) => i.decode().catch(() => {})));
-  if (apertura) playIntro(outer, PETTO, VICINO);
+  if (apertura) playIntro(outer, PETTO, VICINO, 'azzurro');
   return { el: outer, destroy: () => document.body.classList.remove('verde') };
 };

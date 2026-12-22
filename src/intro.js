@@ -28,16 +28,20 @@ export const passo = (t, trascorsi) => t + clamp(trascorsi, 0, 50);
 
 let finali = null;           // frammenti e schegge nella posizione finale, per ridisegnarli alle visite successive
 
-const foglio = typeof Image === 'undefined' ? null : Object.assign(new Image(), { src: 'img/home-schegge.png' });
-const foglioPronto = () => (foglio ? foglio.decode().catch(() => {}) : Promise.resolve());
-
-const MURO = 'rgb(0,233,106)';   // il colore delle schegge più vicine
-const CREPA = 'rgba(225,255,238,.95)';
+// Ogni colore di pagina ha il suo muro (il colore delle schegge più vicine), le sue crepe e il suo foglio di schegge.
+const tinta = (muro, crepa, src) => ({ muro, crepa, foglio: typeof Image === 'undefined' ? null : Object.assign(new Image(), { src }) });
+const TINTE = {
+  verde: tinta('rgb(0,233,106)', 'rgba(225,255,238,.95)', 'img/home-schegge.png'),
+  viola: tinta('rgb(127,70,219)', 'rgba(228,221,240,.95)', 'img/home-schegge-viola.png'),
+  giallo: tinta('rgb(233,183,0)', 'rgba(255,248,225,.95)', 'img/home-schegge-giallo.png'),
+  azzurro: tinta('rgb(0,124,233)', 'rgba(225,241,255,.95)', 'img/home-schegge-azzurro.png'),
+};
+const foglioPronto = ({ foglio }) => (foglio ? foglio.decode().catch(() => {}) : Promise.resolve());
 const path = (ctx, pts) => { ctx.beginPath(); pts.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); };
 
 // Disegna tutti i pezzi a un certo punto del volo (p = 1: posizione finale). Ogni pezzo parte come tassello del muro
 // e, allontanandosi, si rimpicciolisce e prende la forma di una scheggia della foto: stesso colore, nessuno stacco.
-const drawPieces = (ctx, { cells }, s) => {
+const drawPieces = (ctx, { cells }, s, { muro, foglio }) => {
   for (const c of cells) {
     const p = ease(clamp((s - c.delay) / c.dur, 0, 1));
     const forma = liscio((p - .3) / .45);                    // da tassello (0) a scheggia (1)
@@ -47,8 +51,8 @@ const drawPieces = (ctx, { cells }, s) => {
     ctx.scale(1 - .55 * Math.abs(Math.sin(c.giro * p)) * (1 - p), 1);   // si gira mentre vola; alla fine è piatto
     if (forma < 1) {
       ctx.save(); ctx.globalAlpha = 1 - forma; ctx.scale(k, k);
-      path(ctx, c.pts); ctx.fillStyle = MURO; ctx.fill();
-      ctx.strokeStyle = p > 0 ? MURO : CREPA; ctx.lineWidth = (p > 0 ? 1 : 1.4) / k; ctx.stroke();   // ancora fermo: si vede la crepa
+      path(ctx, c.pts); ctx.fillStyle = muro; ctx.fill();
+      ctx.strokeStyle = p > 0 ? muro : TINTE.verde.crepa; ctx.lineWidth = (p > 0 ? 1 : 1.4) / k; ctx.stroke();   // ancora fermo: si vede la crepa
       ctx.restore();
     }
     if (forma > 0) {
@@ -70,12 +74,13 @@ const makeCanvas = (el) => {
 };
 
 // Visite successive alla Home: le schegge sono già sparse dietro la figura.
-export const ripristinaVetri = (el) => {
+export const ripristinaVetri = (el, colore = 'verde') => {
+  const t = TINTE[colore], { foglio } = t;
   if (!finali) return;
   const { cv, ctx } = makeCanvas(el);
   // Si disegnano subito, così compaiono già accese insieme alla pagina (e con la sua stessa dissolvenza), non un attimo dopo.
-  const disegna = () => drawPieces(ctx, finali, 99);
-  if (foglio.complete && foglio.naturalWidth) disegna(); else foglioPronto().then(disegna);
+  const disegna = () => drawPieces(ctx, finali, 99, t);
+  if (foglio.complete && foglio.naturalWidth) disegna(); else foglioPronto(t).then(disegna);
 };
 
 // La parte della sagoma ingrandita che cade nello schermo: [sorgente x, y, w, h, schermo x, y, w, h], o null se è tutta fuori.
@@ -90,7 +95,8 @@ export const ritaglio = (img, fig, [ix, iy], z, W, H) => {
 
 // `petto`: dove sta il petto dentro l'immagine della figura (frazioni di larghezza e altezza), centro della rottura.
 // `vicino`: quanto è ingrandita la sagoma alla partenza (tanto da riempire lo schermo di nero).
-export const playIntro = (el, petto = [.5, .42], vicino = 7) => {
+export const playIntro = (el, petto = [.5, .42], vicino = 7, colore = 'verde') => {
+  const tema = TINTE[colore];
   const start = () => {
     if (!el.isConnected) return requestAnimationFrame(start);   // aspetta che la Home sia in pagina
     const { cv, ctx, W, H } = makeCanvas(el);
@@ -131,7 +137,7 @@ export const playIntro = (el, petto = [.5, .42], vicino = 7) => {
     cells.sort((p, q) => q.lontananza - p.lontananza);   // le lontane sotto, le vicine sopra
     const pezzi = { cells }, FLY = 1900;
 
-    const pane = () => { ctx.fillStyle = MURO; ctx.fillRect(0, 0, W, H); };   // il muro di vetro: pieno, un colore solo
+    const pane = () => { ctx.fillStyle = tema.muro; ctx.fillRect(0, 0, W, H); };   // il muro di vetro: pieno, un colore solo
 
     el.classList.remove('pagina-entra');   // niente dissolvenza d'ingresso: si parte subito dal nero
     document.documentElement.style.overflow = 'hidden';   // la sagoma grande non deve far scorrere la pagina
@@ -150,19 +156,19 @@ export const playIntro = (el, petto = [.5, .42], vicino = 7) => {
       if (!urto) { urto = true; el.classList.add('urto', 'scossa'); }   // da qui compaiono figura, titolo e pulsanti
       const s = (t - SLAM - HOLD) / 1000 * VOLO;
       if (s < 0) {   // le crepe si allargano dal petto verso i bordi, sul muro ancora fermo
-        pane(); ctx.strokeStyle = CREPA; ctx.lineWidth = 1.4;
+        pane(); ctx.strokeStyle = tema.crepa; ctx.lineWidth = 1.4;
         const onda = D * (t - SLAM) / HOLD;
         for (const c of cells) if (Math.hypot(c.cx - ix, c.cy - iy) <= onda) { path(ctx, c.pts.map(([x, y]) => [x + c.cx, y + c.cy])); ctx.stroke(); }
-      } else drawPieces(ctx, pezzi, s);
+      } else drawPieces(ctx, pezzi, s, tema);
       if (s * 1000 < FLY) disegnaSagoma(1);   // resta davanti ai pezzi mentre la figura vera si scopre
       if (s * 1000 < FLY) return requestAnimationFrame(frame);
       finali = pezzi;   // fine: i frammenti restano dove sono
       document.documentElement.style.overflow = '';
       el.classList.remove('intro', 'go', 'urto', 'scossa');
       ctx.clearRect(0, 0, W, H);
-      drawPieces(ctx, pezzi, 99);
+      drawPieces(ctx, pezzi, 99, tema);
     };
     requestAnimationFrame(frame);
   };
-  foglioPronto().then(start);
+  foglioPronto(tema).then(start);
 };
