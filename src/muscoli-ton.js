@@ -1,6 +1,6 @@
 // Andamento dei muscoli a tonnellaggio settimanale pesato, e serie a settimana. Logica pura: niente DOM, niente database.
 // Ogni esercizio conta per i suoi muscoli con un peso (primario 1, secondario `f`): vedi pesiEsercizio.
-import { GRUPPI7, pesiEsercizio } from './ruoli.js';
+import { GRUPPI_MUSCOLI, pesiEsercizio } from './ruoli.js';
 import { giorno, isoDi, settimana, stima, ATTESA, ANTICIPO } from './muscoli.js';
 import { isSetDone, tonnage } from './domain.js';
 
@@ -44,7 +44,7 @@ export const andamentoTonnellaggio = ({ sessions, exercises, oggi, f }) => {
   // Giorni di allenamento per settimana: la settimana in corso entra solo se ne ha almeno quanti la precedente (altrimenti è incompleta e farebbe scendere la linea).
   const giorniSett = new Map();
   for (const s of sessions) { const d = giorno(s.date); if (Number.isFinite(d)) { const w = settimana(d); giorniSett.set(w, (giorniSett.get(w) ?? new Set()).add(d)); } }
-  return GRUPPI7.filter((g) => gruppi.has(g)).map((gruppo) => {
+  return GRUPPI_MUSCOLI.filter((g) => gruppi.has(g)).map((gruppo) => {
     const sett = new Map(gruppi.get(gruppo));
     const precedenti = [...sett.keys()].filter((w) => w < corrente).sort((a, b) => a - b);
     if (sett.has(corrente) && precedenti.length && (giorniSett.get(corrente)?.size ?? 0) < (giorniSett.get(precedenti.at(-1))?.size ?? 0)) sett.delete(corrente);
@@ -71,7 +71,7 @@ export const andamentoTonnellaggio = ({ sessions, exercises, oggi, f }) => {
 export const serieSettimanali = ({ sessions, exercises, oggi, f }) => {
   const corrente = settimana(giorno(oggi));
   const gruppi = aggrega({ sessions, exercises, f });
-  return GRUPPI7.map((gruppo) => {
+  return GRUPPI_MUSCOLI.map((gruppo) => {
     const sett = gruppi.get(gruppo) ?? new Map();
     const settimane = [...sett.keys()].sort((a, b) => a - b).map((w) => ({
       inizio: isoDi(LUNEDI(w)),

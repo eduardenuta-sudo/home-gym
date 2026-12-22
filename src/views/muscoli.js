@@ -2,7 +2,7 @@
 import { h, icon, todayIso } from '../ui.js';
 import { COLORI, giorno } from '../muscoli.js';
 import { andamentoTonnellaggio, serieSettimanali } from '../muscoli-ton.js';
-import { leggiPeso, salvaPeso } from '../ruoli.js';
+import { leggiPeso, salvaPeso, DELTOIDI } from '../ruoli.js';
 import { formatDate } from '../domain.js';
 import { lineChart, miniChart, pickLabels } from '../grafico.js';
 import { ripristinaVetri } from '../intro.js';
@@ -63,6 +63,29 @@ export const renderMuscoli = async ({ db, navigate }) => {
 
   const valore = (a) => h('span', { class: 'mus-val' }, freccia(a.attuale), percentuale(a.attuale));
 
+  // I tre deltoidi stanno sotto una voce «Spalle» che si apre. Da chiusa mostra tre valori, mai un totale: nasconderebbe quello scarso.
+  const testaSpalle = (voci) => h('button', { class: `ser-riga mus-spalle${stato.spalle ? ' aperta' : ''}`, style: '--c:#ffe600', 'aria-expanded': String(!!stato.spalle),
+    onclick: () => { stato.spalle = !stato.spalle; if (!stato.spalle && DELTOIDI.includes(stato.isolato)) stato.isolato = null; disegna(); } },
+  h('div', { class: 'mus-r1' }, h('span', { class: 'mus-nome' }, 'Spalle'), h('span', { class: 'ser-apri' }, icon('chevronDown'))),
+  h('div', { class: 'ser-tre' }, DELTOIDI.map((d) => {
+    const v = voci(d);
+    return h('div', { class: v.ok ? 'ok' : 'poco' }, h('small', {}, d.replace('Delt. ', '')), h('b', {}, v.testo));
+  })));
+  // `elenco`: voci con `gruppo`. I deltoidi diventano la testa (più le loro righe, se aperta), al posto del primo.
+  const conSpalle = (elenco, riga, voci) => {
+    const capi = DELTOIDI.map((d) => elenco.find((a) => a.gruppo === d)).filter(Boolean);
+    const primo = elenco.findIndex((a) => DELTOIDI.includes(a.gruppo));
+    return elenco.flatMap((a, i) => {
+      if (!DELTOIDI.includes(a.gruppo)) return [riga(a)];
+      if (i !== primo) return [];
+      return [testaSpalle(voci), stato.spalle ? h('div', { class: 'ser-sotto' }, capi.map(riga)) : null];
+    });
+  };
+  const variazione = (d) => {
+    const a = dati.find((x) => x.gruppo === d);
+    return a ? { testo: percentuale(a.attuale), ok: arrotondato(a.attuale) >= 0 } : { testo: '—', ok: false };
+  };
+
   const linee = () => {
     const svg = h('div', { class: 'prog-grafico', html: lineChart({
       series: dati.map((a) => ({ id: a.gruppo, color: COLORI[a.gruppo], points: punti(a) })),
@@ -74,38 +97,44 @@ export const renderMuscoli = async ({ db, navigate }) => {
       s.querySelectorAll('.serie').forEach((g) => g.classList.toggle('on', g.dataset.id === stato.isolato));
       chips.querySelectorAll('.mus-chip').forEach((c) => c.classList.toggle('on', c.dataset.g === stato.isolato));
     };
-    const chips = h('div', { class: 'mus-chips' }, dati.map((a) => h('button', {
+    const chip = (a) => h('button', {
       class: 'mus-chip', 'data-g': a.gruppo, style: `--c:${COLORI[a.gruppo]}`,
       onclick: () => { stato.isolato = stato.isolato === a.gruppo ? null : a.gruppo; aggiorna(); },
-    }, h('span', { class: 'mus-ch1' }, h('i', {}), h('b', {}, a.gruppo), valore(a)), fermoDa(a) ? h('small', {}, fermoDa(a)) : null)));
+    }, h('span', { class: 'mus-ch1' }, h('i', {}), h('b', {}, a.gruppo), valore(a)), fermoDa(a) ? h('small', {}, fermoDa(a)) : null);
+    const chips = h('div', { class: 'mus-chips' }, conSpalle(dati, chip, variazione));
     aggiorna();   // tornando alla vista (da un'altra) l'isolamento scelto si ritrova uguale
     return [svg, chips];
   };
 
-  const riquadri = () => h('div', { class: 'mus-griglia' }, dati.map((a) => h('button', {
+  const riquadri = () => h('div', { class: 'mus-griglia' }, conSpalle(dati, (a) => h('button', {
     class: 'mus-tile', style: `--c:${COLORI[a.gruppo]}`, 'aria-label': `Esercizi: ${a.gruppo}`,
     onclick: (e) => { e.currentTarget.classList.add('premuto'); setTimeout(() => navigate(`#/progressi/${encodeURIComponent(a.gruppo)}`), 260); },
   }, h('span', { class: 'mus-nome' }, a.gruppo), fermoDa(a) ? h('small', {}, fermoDa(a)) : null,
-  valore(a), h('div', { class: 'mus-mini', html: miniChart({ color: COLORI[a.gruppo], points: punti(a) }) }))));
+  valore(a), h('div', { class: 'mus-mini', html: miniChart({ color: COLORI[a.gruppo], points: punti(a) }) })), variazione));
 
   const classifica = () => {
     const ordinati = [...dati].sort((x, y) => y.attuale - x.attuale);
     const max = Math.max(...ordinati.map((a) => Math.abs(a.attuale)), 1);
-    return h('div', {}, ordinati.map((a) => {
+    return h('div', {}, conSpalle(ordinati, (a) => {
       const metà = (Math.abs(a.attuale) / max) * 49;
       return h('div', { class: 'mus-riga', style: `--c:${COLORI[a.gruppo]}` },
         h('div', { class: 'mus-r1' }, h('span', { class: 'mus-nome' }, a.gruppo, fermoDa(a) ? h('small', {}, ` ${fermoDa(a)}`) : null), valore(a)),
         h('div', { class: 'mus-barra' }, h('i', { style: `width:${metà.toFixed(1)}%;${a.attuale >= 0 ? 'left:50%' : 'right:50%'}` })));
-    }));
+    }, variazione));
   };
 
   // Serie effettive a settimana (1 per il muscolo principale, `f` per i sinergici), sulla scala 0–20 del libro. A 20 arriva la coppa.
   const MAX_SERIE = 20;
   const COPPA = '<svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M9 4h14v8a7 7 0 0 1-14 0z" fill="#ffd21a"/><path d="M9 7H4v2a6 6 0 0 0 6 6M23 7h5v2a6 6 0 0 1-6 6" fill="none" stroke="#ffd21a" stroke-width="2.4"/><path d="M14 18h4v5h-4zM9 23h14v5H9z" fill="#ffd21a"/></svg>';
   const virgola = (n) => String(n).replace('.', ',');
-  const vistaSerie = () => h('div', {}, serie.map((g) => {
+  const ultimaSett = (g) => g.settimane.filter((x) => !x.parziale).at(-1) ?? g.settimane.at(-1);
+  const vistaSerie = () => h('div', {}, conSpalle(serie, rigaSerie, (d) => {
+    const v = ultimaSett(serie.find((g) => g.gruppo === d))?.serie ?? 0;
+    return { testo: virgola(v), ok: v >= 10 };
+  }));
+  const rigaSerie = (g) => {
     const col = COLORI[g.gruppo];
-    const w = g.settimane.filter((x) => !x.parziale).at(-1) ?? g.settimane.at(-1);
+    const w = ultimaSett(g);
     if (!w) return h('div', { class: 'ser-riga', style: `--c:${col}` }, h('div', { class: 'mus-r1' }, h('span', { class: 'mus-nome' }, g.gruppo), h('b', {}, '0 serie')), h('p', { class: 'txt mute ser-nota' }, 'Nessun esercizio per questo muscolo.'));
     const aperto = stato.aperto === g.gruppo;
     const storico = g.settimane.slice(-8);
@@ -116,7 +145,7 @@ export const renderMuscoli = async ({ db, navigate }) => {
         : h('div', { class: 'ser-barra' }, h('i', { class: 'val', style: `width:${((w.serie / MAX_SERIE) * 100).toFixed(1)}%` })),
       h('div', { class: 'ser-storico', 'aria-hidden': 'true' }, storico.map((x) => h('i', { title: `${formatDate(x.inizio)}: ${virgola(x.serie)}`, style: `height:${Math.max(2, Math.min(100, (x.serie / MAX_SERIE) * 100)).toFixed(0)}%${x.parziale ? ';opacity:.45' : ''}` }))),
       aperto ? h('ul', { class: 'ser-elenco' }, w.esercizi.map((e) => h('li', {}, `${e.nome}: ${virgola(e.serie)}`))) : null);
-  }));
+  };
 
   const disegna = () => {
     corpo.replaceChildren(...[

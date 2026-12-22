@@ -1,7 +1,8 @@
 // Gruppi muscolari e ruoli (primario / secondario) degli esercizi. Logica pura: niente DOM, niente database.
 import { RUOLI_LIBRO } from './ruoli-dati.js';
 
-export const GRUPPI7 = ['Petto', 'Schiena', 'Spalle', 'Bicipiti', 'Tricipiti', 'Gambe', 'Addome'];
+export const DELTOIDI = ['Delt. anteriori', 'Delt. laterali', 'Delt. posteriori'];
+export const GRUPPI_MUSCOLI = ['Petto', 'Schiena', ...DELTOIDI, 'Bicipiti', 'Tricipiti', 'Gambe', 'Addome'];
 
 // Per parole chiave sul nome del muscolo, nell'ordine: «Femorali (Bicipite femorale)» è gambe, non braccia.
 // Core ed erettori spinali sono stabilizzatori: nessun gruppo.
@@ -10,15 +11,22 @@ const REGOLE = [
   ['Petto', /pettoral/],
   ['Tricipiti', /tricipit/],
   ['Bicipiti', /bicipit|brachial|brachiorad/],
-  ['Spalle', /deltoid|sottospinat|sovraspinat|piccolo rotondo/],
+  ['Spalle', /deltoid/],
+  [null, /sottospinat|sovraspinat|piccolo rotondo/],   // cuffia dei rotatori: non è deltoide, non conta per nessun gruppo
   ['Schiena', /dorsal|trapezio|romboid|rotond/],
   ['Gambe', /quadricip|ischiocrural|glute|polpacc|adduttor|gastrocnem|soleo|sartori|gracil|pettine|piriform|tibial/],
   ['Addome', /addom|obliqu|ileopsoas|psoas/],
 ];
-export const gruppoMuscolo = (nome) => {
+// Un nome può indicare più deltoidi («anteriore e medio»); «Deltoidi» senza altro vale per tutti e tre.
+const CAPI = [/anterior/, /medio|medial|lateral/, /posterior/];
+export const gruppiMuscolo = (nome) => {
   const t = String(nome ?? '').toLowerCase();
-  return REGOLE.find(([, rx]) => rx.test(t))?.[0] ?? null;
+  const g = REGOLE.find(([, rx]) => rx.test(t))?.[0] ?? null;
+  if (g !== 'Spalle') return g ? [g] : [];
+  const capi = DELTOIDI.filter((_, i) => CAPI[i].test(t));
+  return capi.length ? capi : [...DELTOIDI];
 };
+export const gruppoMuscolo = (nome) => gruppiMuscolo(nome)[0] ?? null;
 
 // Peso di ogni gruppo in un esercizio: primari 1, secondari `f`; per un gruppo vale il peso più alto.
 // Con `ruoli` (dal libro) si usano quelli; altrimenti il muscolo target conta 1 e i sinergici salvati `f`.
@@ -28,8 +36,7 @@ export const pesiEsercizio = (esercizio, f) => {
   const pesi = new Map();
   for (const [lista, peso] of [[primari, 1], [secondari, f]]) {
     for (const nome of lista) {
-      const g = gruppoMuscolo(nome);
-      if (g && (pesi.get(g) ?? 0) < peso) pesi.set(g, peso);
+      for (const g of gruppiMuscolo(nome)) if ((pesi.get(g) ?? 0) < peso) pesi.set(g, peso);
     }
   }
   return pesi;

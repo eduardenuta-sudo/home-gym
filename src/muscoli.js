@@ -1,11 +1,13 @@
 // Andamento per gruppo muscolare. Logica pura: niente DOM, niente database.
 import { exerciseHits } from './confronto.js';
 import { isSetDone } from './forza.js';
+import { DELTOIDI, gruppiMuscolo } from './ruoli.js';
 
 export const GRUPPI = ['Petto', 'Schiena', 'Gambe', 'Spalle', 'Braccia', 'Addome', 'Altro'];
 export const COLORI = {
   Petto: '#00e5ff', Schiena: '#ff2bd6', Gambe: '#39ff14', Spalle: '#ffe600', Braccia: '#ff6a00', Addome: '#8f5bff', Altro: '#b4bac4',
   Bicipiti: '#ff6a00', Tricipiti: '#3d8bff',
+  'Delt. anteriori': '#ffe600', 'Delt. laterali': '#ff4d6d', 'Delt. posteriori': '#c9ff3b',
 };
 
 const GIORNO_MS = 86_400_000;
@@ -38,9 +40,13 @@ export const muscoliAllenati = (esercizi) => {
   for (const e of esercizi) {
     const g = gruppoDi(e.muscleTarget);
     if (g === 'Altro') continue;
+    if (g === 'Spalle') {   // i deltoidi allenati davvero: i primari del libro, se ci sono
+      for (const m of e.ruoli?.primari ?? [e.muscleTarget]) for (const d of gruppiMuscolo(m)) if (DELTOIDI.includes(d)) nomi.add(d);
+      continue;
+    }
     nomi.add(g !== 'Braccia' ? g : /tricipite/i.test(e.muscleTarget) ? 'Tricipiti' : 'Bicipiti');
   }
-  const ordine = ['Petto', 'Schiena', 'Gambe', 'Spalle', 'Bicipiti', 'Tricipiti', 'Addome'];
+  const ordine = ['Petto', 'Schiena', 'Gambe', ...DELTOIDI, 'Bicipiti', 'Tricipiti', 'Addome'];
   return ordine.filter((n) => nomi.has(n));
 };
 

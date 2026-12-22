@@ -3,7 +3,7 @@ import { formatDate } from '../domain.js';
 import { exerciseHits } from '../confronto.js';
 import { playIntro, ripristinaVetri } from '../intro.js';
 import { gruppoDi } from '../muscoli.js';
-import { GRUPPI7, primarioDi } from '../ruoli.js';
+import { GRUPPI_MUSCOLI, primarioDi } from '../ruoli.js';
 
 const PETTO = [0.391, 0.659];   // il petto nella figura (img/progressi-gym.png)
 const VICINO = 64;            // ingrandimento di partenza della sagoma: lo schermo è tutto nero
@@ -19,7 +19,7 @@ export const renderProgressi = async ({ db, params = {}, navigate }) => {
   const [exercises, sessions] = await Promise.all([db.getAll('exercises'), db.getAll('sessions')]);
   const gruppi = new Map();
   for (const ex of [...exercises].sort((a, b) => a.name.localeCompare(b.name, 'it'))) {
-    if (filtrato && !(GRUPPI7.includes(params.gruppo) ? primarioDi(ex, params.gruppo) : gruppoDi(ex.muscleTarget) === params.gruppo)) continue;
+    if (filtrato && !(GRUPPI_MUSCOLI.includes(params.gruppo) ? primarioDi(ex, params.gruppo) : gruppoDi(ex.muscleTarget) === params.gruppo)) continue;
     const ultima = exerciseHits(sessions, ex.id).at(-1);
     if (!ultima) continue;
     const g = gruppo(ex);

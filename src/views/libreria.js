@@ -1,6 +1,7 @@
 import { h, icon, modal, uid } from '../ui.js';
 import { LIBRERIA, FAMIGLIE } from '../libreria-dati.js';
 import { RUOLI_LIBRO } from '../ruoli-dati.js';
+import { DELTOIDI, gruppiMuscolo } from '../ruoli.js';
 
 // Libreria degli esercizi del libro «Chinesiologia Applicata all'Allenamento».
 // Ogni voce è un esercizio (es. «Panca piana») con le sue modalità (bilanciere, manubri…); ogni modalità ha la sua scheda del libro.
@@ -50,6 +51,16 @@ export const esercizioDaLibreria = (fam, modalita, exList) => {
   return { ex, nuovo, modalita: dati.modes[0] };
 };
 
+// Gli esercizi per le spalle divisi per deltoide, secondo il muscolo primario di ogni modalità (chi ne allena due sta in tutte e due);
+// quelli senza deltoide fra i primari sono per la cuffia dei rotatori. `voci`: coppie {f, v} (famiglia e variante).
+export const sezioniSpalle = (voci) => {
+  const capi = ({ v }) => String(scheda(v.pagina)?.muscoli?.primario ?? '').split(',').flatMap(gruppiMuscolo).filter((g) => DELTOIDI.includes(g));
+  return [
+    ...DELTOIDI.map((d) => ({ titolo: d.replace('Delt.', 'Deltoidi'), voci: voci.filter((x) => capi(x).includes(d)) })),
+    { titolo: 'Cuffia dei rotatori', voci: voci.filter((x) => capi(x).length === 0) },
+  ].filter((s) => s.voci.length);
+};
+
 const box = (titolo, ...kids) => h('div', { class: 'lib-box' }, titolo ? h('h2', { class: 'lib-h' }, titolo) : null, ...kids);
 const righe = (voci) => voci.map((v) => h('p', {}, v.e ? h('b', {}, `${v.e}: `) : null, v.t));
 
@@ -90,6 +101,7 @@ export const schedaEsercizio = (fam, { indietro, sceglie, modalita, testoIndietr
 // Con `soloEsercizio`, «indietroA» è la scritta del pulsante indietro (la scheda da cui si arriva), che chiude la finestra.
 export const apriLibreria = ({ sceglie, soloEsercizio, modalita, indietroA, testoScegli } = {}) => {
   let gruppo = null;
+  let sezione = null;   // in «Spalle»: il deltoide aperto
   let testo = '';
   const sheet = h('div', { class: 'lib-sheet' });
   const m = modal(sheet);
@@ -105,21 +117,27 @@ export const apriLibreria = ({ sceglie, soloEsercizio, modalita, indietroA, test
   const catene = h('div', { class: 'lib-gruppi' });
   const elenco = h('div', {});
   const lista = () => {
-    catene.replaceChildren(...[null, ...GRUPPI].map((g) => h('button', { class: g === gruppo ? 'lib-chip on' : 'lib-chip', onclick: () => { gruppo = g; lista(); } }, g ?? 'Tutti')));
+    catene.replaceChildren(...[null, ...GRUPPI].map((g) => h('button', { class: g === gruppo ? 'lib-chip on' : 'lib-chip', onclick: () => { gruppo = g; sezione = null; lista(); } }, g ?? 'Tutti')));
     const q = norm(testo);
     // Una riga per ogni modalità: «Panca piana · bilanciere», «Panca piana · manubri»…
     const trovati = FAMIGLIE.filter((f) => !gruppo || f.gruppo === gruppo)
       .flatMap((f) => f.varianti.map((v) => ({ f, v })))
       .filter(({ f, v }) => !q || norm(`${f.nome} ${v.modalita}`).includes(q));
-    elenco.replaceChildren(...(trovati.length
-      ? trovati.map(({ f, v }) => {
-        const e = scheda(v.pagina);
-        return h('button', { class: 'lib-riga', onclick: () => apri(f, v.modalita) },
-          h('img', { src: imgSrc(e, e.immagini === 2 ? 1 : 0), alt: '', loading: 'lazy' }),
-          h('span', { class: 'lib-nm' }, `${f.nome} · ${v.modalita}`, h('small', {}, `${f.gruppo} · ${e.muscoli?.primario ?? ''}`)),
-          icon('chevronRight'));
-      })
-      : [h('p', { class: 'txt mute' }, 'Nessun esercizio trovato.')]));
+    const riga = ({ f, v }) => {
+      const e = scheda(v.pagina);
+      return h('button', { class: 'lib-riga', onclick: () => apri(f, v.modalita) },
+        h('img', { src: imgSrc(e, e.immagini === 2 ? 1 : 0), alt: '', loading: 'lazy' }),
+        h('span', { class: 'lib-nm' }, `${f.nome} · ${v.modalita}`, h('small', {}, `${f.gruppo} · ${e.muscoli?.primario ?? ''}`)),
+        icon('chevronRight'));
+    };
+    // «Spalle» si apre sui tre deltoidi; cercando per nome si vede l'elenco unico.
+    const righeElenco = gruppo === 'Spalle' && !q
+      ? sezioniSpalle(trovati).flatMap((s) => [
+        h('button', { class: `lib-sez${sezione === s.titolo ? ' on' : ''}`, 'aria-expanded': String(sezione === s.titolo), onclick: () => { sezione = sezione === s.titolo ? null : s.titolo; lista(); } },
+          h('b', {}, s.titolo), h('small', {}, `${s.voci.length}`), icon('chevronDown')),
+        ...(sezione === s.titolo ? s.voci.map(riga) : [])])
+      : trovati.map(riga);
+    elenco.replaceChildren(...(righeElenco.length ? righeElenco : [h('p', { class: 'txt mute' }, 'Nessun esercizio trovato.')]));
   };
   const disegna = () => {
     sheet.replaceChildren(
