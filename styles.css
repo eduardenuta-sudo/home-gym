@@ -729,9 +729,13 @@ button.tit-rinomina .ico svg { width: 22px; height: 22px; stroke-width: 2.2; }
 .ser-riga .mus-nome small { font-size: 14px; color: var(--mute); text-shadow: none; }
 .ser-val { white-space: nowrap; }
 .ser-nota { margin: 6px 0 0; font-size: 15px; }
-.ser-barra { position: relative; height: 14px; margin-top: 8px; border-radius: 7px; background: #0d0f15; overflow: hidden; }
-.ser-barra .fascia { position: absolute; top: 0; bottom: 0; left: 33.33%; width: 33.33%; background: rgba(var(--a5), .22); }
-.ser-barra .val { position: absolute; top: 3px; left: 0; height: 8px; border-radius: 4px; background: var(--c); box-shadow: 0 0 8px var(--c); }
+/* La striscia della scala (0–20 serie): rosso, arancione, verde da 10 in su. Il riempimento resta leggero, il trattino bianco dice dove sei. */
+.ser-barra { position: relative; height: 14px; margin-top: 8px; border-radius: 7px; overflow: hidden; background: linear-gradient(90deg, #ff2d3f 0%, #ff8a00 28%, #ffb000 38%, #19e06a 50%, #19e06a 100%); }
+.ser-barra .val { position: absolute; top: 0; bottom: 0; left: 0; background: rgba(13, 15, 21, .28); border-right: 4px solid var(--white); box-shadow: 1px 0 4px rgba(0, 0, 0, .8); }
+.ser-pieno { position: relative; margin-top: 8px; }
+.ser-pieno .ser-barra { margin-top: 0; }
+.ser-coppa { position: absolute; right: -4px; top: 50%; transform: translateY(-50%); line-height: 0; filter: drop-shadow(0 0 3px #000) drop-shadow(0 0 7px #ffd21a); }
+.ser-super { margin-top: 8px; text-align: right; font-weight: 800; font-size: 15px; letter-spacing: .12em; color: #ffd21a; text-shadow: 0 0 8px rgba(255, 210, 26, .7); }
 .ser-storico { display: flex; align-items: flex-end; gap: 4px; height: 26px; margin-top: 8px; }
 .ser-storico i { flex: 1; max-width: 22px; background: color-mix(in srgb, var(--c) 70%, transparent); border-radius: 3px 3px 0 0; }
 .ser-elenco { margin: 8px 0 0; padding-left: 20px; font-size: 15px; color: var(--text); line-height: 1.4; }

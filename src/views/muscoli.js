@@ -99,7 +99,9 @@ export const renderMuscoli = async ({ db, navigate }) => {
     }));
   };
 
-  // Serie effettive a settimana (1 per il muscolo principale, `f` per i sinergici) con la fascia 10–20 del libro.
+  // Serie effettive a settimana (1 per il muscolo principale, `f` per i sinergici), sulla scala 0–20 del libro. A 20 arriva la coppa.
+  const MAX_SERIE = 20;
+  const COPPA = '<svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M9 4h14v8a7 7 0 0 1-14 0z" fill="#ffd21a"/><path d="M9 7H4v2a6 6 0 0 0 6 6M23 7h5v2a6 6 0 0 1-6 6" fill="none" stroke="#ffd21a" stroke-width="2.4"/><path d="M14 18h4v5h-4zM9 23h14v5H9z" fill="#ffd21a"/></svg>';
   const virgola = (n) => String(n).replace('.', ',');
   const vistaSerie = () => h('div', {}, serie.map((g) => {
     const col = COLORI[g.gruppo];
@@ -109,8 +111,10 @@ export const renderMuscoli = async ({ db, navigate }) => {
     const storico = g.settimane.slice(-8);
     return h('button', { class: 'ser-riga', style: `--c:${col}`, 'aria-expanded': String(aperto), onclick: () => { stato.aperto = aperto ? null : g.gruppo; disegna(); } },
       h('div', { class: 'mus-r1' }, h('span', { class: 'mus-nome' }, g.gruppo, h('small', {}, ` sett. dal ${formatDate(w.inizio)}${w.parziale ? ' (in corso)' : giorno(oggi) - giorno(w.inizio) > 20 ? ' · ferma' : ''}`)), h('b', { class: 'ser-val' }, `${virgola(w.serie)} serie`)),
-      h('div', { class: 'ser-barra' }, h('i', { class: 'fascia' }), h('i', { class: 'val', style: `width:${Math.min(100, (w.serie / 30) * 100).toFixed(1)}%` })),
-      h('div', { class: 'ser-storico', 'aria-hidden': 'true' }, storico.map((x) => h('i', { title: `${formatDate(x.inizio)}: ${virgola(x.serie)}`, style: `height:${Math.max(2, Math.min(100, (x.serie / 30) * 100)).toFixed(0)}%${x.parziale ? ';opacity:.45' : ''}` }))),
+      w.serie >= MAX_SERIE
+        ? [h('div', { class: 'ser-pieno' }, h('div', { class: 'ser-barra' }), h('span', { class: 'ser-coppa', html: COPPA })), h('div', { class: 'ser-super' }, 'SUPER ALLENATO')]
+        : h('div', { class: 'ser-barra' }, h('i', { class: 'val', style: `width:${((w.serie / MAX_SERIE) * 100).toFixed(1)}%` })),
+      h('div', { class: 'ser-storico', 'aria-hidden': 'true' }, storico.map((x) => h('i', { title: `${formatDate(x.inizio)}: ${virgola(x.serie)}`, style: `height:${Math.max(2, Math.min(100, (x.serie / MAX_SERIE) * 100)).toFixed(0)}%${x.parziale ? ';opacity:.45' : ''}` }))),
       aperto ? h('ul', { class: 'ser-elenco' }, w.esercizi.map((e) => h('li', {}, `${e.nome}: ${virgola(e.serie)}`))) : null);
   }));
 
@@ -121,7 +125,7 @@ export const renderMuscoli = async ({ db, navigate }) => {
       dati.length === 0 ? h('p', { class: 'txt mute prog-sub' }, 'Registra qualche allenamento per vedere i muscoli.') : null,
       dati.length === 0 ? null : scelta([['linee', 'Linee'], ['riquadri', 'Riquadri'], ['classifica', 'Classifica'], ['serie', 'Serie']], stato.vista, (v) => { stato.vista = ultimaVista = v; }, 'prog-tabs mus-tabs'),
       dati.length === 0 ? null : h('p', { class: 'txt mute prog-sub mus-spiega' }, stato.vista === 'serie'
-        ? `Serie a settimana: 1 per il muscolo principale, ${virgola(stato.f)} per i sinergici. La fascia verde è 10–20 (dal libro).`
+        ? `Serie a settimana: 1 per il muscolo principale, ${virgola(stato.f)} per i sinergici. Il verde comincia a 10 serie, il traguardo è 20 (dal libro).`
         : `Tonnellaggio settimanale per muscolo, rispetto alle prime settimane. I sinergici contano ${virgola(stato.f)}.`),
       dati.length === 0 ? null : h('div', { class: 'mus-peso' }, h('span', {}, 'Peso dei sinergici'), scelta([[0.5, '0,5'], [0.3, '0,3']], stato.f, (v) => { stato.f = v; salvaPeso(db, v).catch(() => {}); calcola(); }, 'prog-tabs mus-pesochip')),
       dati.length === 0 ? null : (stato.vista === 'linee' ? linee() : stato.vista === 'riquadri' ? riquadri() : stato.vista === 'serie' ? vistaSerie() : classifica()),
