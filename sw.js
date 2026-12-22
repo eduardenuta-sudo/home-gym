@@ -1,8 +1,8 @@
 // Service worker: tiene in cache i file dell'app per l'uso offline. Non tocca mai i dati (IndexedDB).
-const CACHE = 'allenamento-v42';
+const CACHE = 'allenamento-v43';
 const FILES = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
-  'src/app.js', 'src/db.js', 'src/domain.js', 'src/backup.js', 'src/timer.js', 'src/alarm.js',
+  'src/app.js', 'src/db.js', 'src/domain.js', 'src/backup.js', 'src/timer.js', 'src/superserie.js', 'src/riposo.js', 'src/alarm.js',
   'src/ring.js', 'src/wheel.js', 'src/ui.js', 'src/keep-awake.js', 'src/intro.js', 'src/autochiusura.js',
   'src/forza.js', 'src/confronto.js', 'src/grafico.js', 'src/views/progressi.js', 'src/views/esercizio.js', 'src/views/muscoli.js', 'src/views/esercizi.js', 'src/esercizi-andamento.js', 'src/correzioni.js', 'src/famiglia-di.js', 'src/schegge.js', 'src/rotta.js', 'src/unione.js', 'src/muscoli.js', 'img/home-schegge.png', 'src/colori.js', 'img/home-schegge-viola.png', 'img/home-cielo-viola.png', 'img/home-schegge-giallo.png', 'img/home-cielo-giallo.png', 'img/home-schegge-azzurro.png', 'img/home-cielo-azzurro.png', 'img/inizia-gym-sagoma.png', 'img/archivio-gym-sagoma.png', 'img/crea-gym.png', 'img/crea-gym-sagoma.png', 'img/progressi-gym.png', 'img/progressi-gym-sagoma.png', 'img/backup-gym.png', 'img/backup-gym-sagoma.png',
   'src/views/home.js', 'src/views/inizia.js', 'src/views/allenamento.js', 'src/views/storico-popup.js',

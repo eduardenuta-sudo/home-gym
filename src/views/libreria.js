@@ -1,4 +1,4 @@
-import { h, icon, modal } from '../ui.js';
+import { h, icon, modal, uid } from '../ui.js';
 import { LIBRERIA, FAMIGLIE } from '../libreria-dati.js';
 import { RUOLI_LIBRO } from '../ruoli-dati.js';
 
@@ -33,6 +33,23 @@ export const nomiEsistenti = (fam, modalita) => {
   return [v?.esistente, fam.nome, ...(fam.alias ?? [])].filter(Boolean);
 };
 
+// Esercizio dell'app per una scelta della libreria: quello che hai già con quel nome (storico intatto, gli si aggiunge la modalità)
+// oppure uno nuovo con muscolo e sinergici del libro (`nuovo`: va aggiunto all'elenco). Chi chiama lo salva.
+export const esercizioDaLibreria = (fam, modalita, exList) => {
+  const mod = modalita ?? fam.varianti[0].modalita;
+  const dati = datiEsercizio(fam, mod);
+  const nomi = nomiEsistenti(fam, mod).map(norm);
+  let ex = exList.find((e) => e.libFamiglia === fam.nome) ?? nomi.map((n) => exList.find((e) => norm(e.name) === n)).find(Boolean);
+  const nuovo = !ex;
+  if (nuovo) ex = { id: uid('ex'), ...dati };
+  else {
+    if (!(ex.modes ?? []).some((m) => norm(m) === norm(dati.modes[0]))) ex.modes = [...(ex.modes ?? []), dati.modes[0]];
+    ex.libFamiglia = ex.libFamiglia ?? fam.nome;
+    if (!ex.ruoli && dati.ruoli) ex.ruoli = dati.ruoli;
+  }
+  return { ex, nuovo, modalita: dati.modes[0] };
+};
+
 const box = (titolo, ...kids) => h('div', { class: 'lib-box' }, titolo ? h('h2', { class: 'lib-h' }, titolo) : null, ...kids);
 const righe = (voci) => voci.map((v) => h('p', {}, v.e ? h('b', {}, `${v.e}: `) : null, v.t));
 
@@ -58,7 +75,7 @@ const corpo = (e) => {
 };
 
 // Scheda di una modalità di un esercizio (es. «Panca piana · manubri»). `sceglie`, se c'è, aggiunge «Aggiungi alla scheda».
-export const schedaEsercizio = (fam, { indietro, sceglie, modalita, testoIndietro = 'Libreria' } = {}) => {
+export const schedaEsercizio = (fam, { indietro, sceglie, modalita, testoIndietro = 'Libreria', testoScegli = 'Aggiungi alla scheda' } = {}) => {
   const v = fam.varianti.find((x) => norm(x.modalita) === norm(modalita)) ?? fam.varianti[0];
   const e = scheda(v.pagina);
   return h('div', { class: 'lib' },
@@ -66,12 +83,12 @@ export const schedaEsercizio = (fam, { indietro, sceglie, modalita, testoIndietr
     h('div', { class: 'cap' }, fam.gruppo),
     h('h1', { class: 'lib-tit' }, fam.nome, fam.varianti.length > 1 || v.modalita ? h('small', { class: 'lib-mod' }, ` · ${v.modalita}`) : null),
     ...corpo(e).filter(Boolean),
-    sceglie ? h('button', { class: 'btn3d', onclick: () => sceglie(fam, v.modalita) }, h('span', { class: 'gymtxt' }, 'Aggiungi alla scheda')) : null);
+    sceglie ? h('button', { class: 'btn3d', onclick: () => sceglie(fam, v.modalita) }, h('span', { class: 'gymtxt' }, testoScegli)) : null);
 };
 
 // Finestra con l'elenco degli esercizi; toccandone uno si apre la scheda. Con `soloEsercizio` si apre direttamente quella scheda.
 // Con `soloEsercizio`, «indietroA» è la scritta del pulsante indietro (la scheda da cui si arriva), che chiude la finestra.
-export const apriLibreria = ({ sceglie, soloEsercizio, modalita, indietroA } = {}) => {
+export const apriLibreria = ({ sceglie, soloEsercizio, modalita, indietroA, testoScegli } = {}) => {
   let gruppo = null;
   let testo = '';
   const sheet = h('div', { class: 'lib-sheet' });
@@ -79,7 +96,7 @@ export const apriLibreria = ({ sceglie, soloEsercizio, modalita, indietroA } = {
   const chiudi = () => m.close();
   const apri = (fam, mod) => {
     sheet.replaceChildren(schedaEsercizio(fam, {
-      indietro: soloEsercizio ? chiudi : disegna, modalita: mod, testoIndietro: soloEsercizio && indietroA ? indietroA : undefined,
+      testoScegli, indietro: soloEsercizio ? chiudi : disegna, modalita: mod, testoIndietro: soloEsercizio && indietroA ? indietroA : undefined,
       sceglie: sceglie ? (x, mod) => { chiudi(); sceglie(x, mod); } : null,
     }));
     m.sheet.scrollTop = 0;

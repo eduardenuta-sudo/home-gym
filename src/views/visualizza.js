@@ -1,6 +1,7 @@
 import { h, icon, modal, todayIso } from '../ui.js';
 import { formatDate, formatKg, lastDone, newSession, reactivateScheda, historyIds } from '../domain.js';
 import { ripristinaVetri } from '../intro.js';
+import { blocchi } from '../superserie.js';
 
 // Una scheda dell'archivio vista come la ritroveresti se la rifacessi: tutti gli esercizi scelti, con le serie e, se è già stata
 // allenata, i valori dell'ultimo allenamento già compilati (in grigio, come all'inizio di un allenamento). Solo da guardare.
@@ -19,6 +20,8 @@ export const renderVisualizza = async ({ db, params, navigate }) => {
   document.body.classList.add('verde');
   const destroy = () => document.body.classList.remove('verde');
   let activeIdx = -1;
+  const inCoppia = new Set(blocchi(entries).filter((b) => b.length === 2).flat());
+  const etichetta = (entry) => (inCoppia.has(entry) ? h('small', { class: 'ss-tit' }, ' · SUPERSERIE') : null);
 
   // Toccando il nome si rinomina la scheda; lo storico resta (la scheda è la stessa, cambia solo il nome).
   const rinomina = () => {
@@ -42,7 +45,7 @@ export const renderVisualizza = async ({ db, params, navigate }) => {
   const closedRow = (entry, idx) => {
     const ex = exById.get(entry.exerciseId);
     return h('button', { class: 'done-row', onclick: () => { activeIdx = idx; render(); } },
-      h('span', {}, `${idx + 1} · ${ex?.name ?? '?'}`, entry.mode ? h('small', { class: 'rmodo' }, ` · ${entry.mode}`) : null),
+      h('span', {}, `${idx + 1} · ${ex?.name ?? '?'}`, entry.mode ? h('small', { class: 'rmodo' }, ` · ${entry.mode}`) : null, etichetta(entry)),
       h('span', { class: 'todo' }, `${entry.sets.length} serie`));
   };
 
@@ -56,6 +59,7 @@ export const renderVisualizza = async ({ db, params, navigate }) => {
       h('div', { class: 'hd', role: 'button', tabindex: '0', 'aria-expanded': 'true', 'aria-label': 'Chiudi l\'esercizio', onclick: () => { activeIdx = -1; render(); } },
         h('span', {}, `${idx + 1} · ${ex.name}`), h('small', {}, (ex.muscleTarget || '').split('(')[0].trim().toUpperCase())),
       h('div', { class: 'bd' },
+        inCoppia.has(entry) ? h('div', { class: 'ss-tit' }, 'SUPERSERIE') : null,
         h('p', { class: 'txt mute' }, ld ? `Valori dell'ultimo allenamento (${formatDate(ld.session.date)})` : 'Mai fatto: nessun valore da proporre'),
         entry.mode ? h('p', { class: 'txt' }, 'Modalità: ', h('b', { class: 'lmodo' }, entry.mode)) : null,
         entry.sets.map((s, i) => h('div', { class: 'set' },

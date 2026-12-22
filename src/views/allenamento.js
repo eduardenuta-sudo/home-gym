@@ -11,8 +11,10 @@ import { enableKeepAwake, disableKeepAwake } from '../keep-awake.js';
 import { openHistory } from './storico-popup.js';
 import { ripristinaVetri } from '../intro.js';
 import { openExerciseProgress } from './esercizio.js';
-import { apriLibreria } from './libreria.js';
+import { apriLibreria, esercizioDaLibreria } from './libreria.js';
 import { famigliaDi } from '../famiglia-di.js';
+import { segnaFatte, completaGiro } from '../riposo.js';
+import { blocchi, unisci, separa, conCompagno } from '../superserie.js';
 
 const DAYS = ['Domenica', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'];
 const MIN_REST = 10;
@@ -69,6 +71,9 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
   let activeIdx = Number.isInteger(session.activeIdx) && session.activeIdx < session.entries.length
     ? session.activeIdx
     : Math.max(0, session.entries.findIndex((e) => !isEntryDone(e)));
+  // Di una superserie si apre sempre il primo dei due (activeIdx punta a lui).
+  const inizioBlocco = (i) => (i < 0 ? i : session.entries.indexOf(blocchi(session.entries).find((b) => b.includes(session.entries[i]))[0]));
+  activeIdx = inizioBlocco(activeIdx);
   const wrap = h('div', {});
   let alarmSec = 8;
   let ringing = null;
@@ -88,6 +93,7 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
   for (const en of session.entries) for (const st of en.sets) {
     if (st.kgProposed) { if (st.reps == null) { st.pKg = st.kg; st.kg = null; } delete st.kgProposed; }
   }
+  segnaFatte(session.entries);   // le serie già fatte non riavviano il timer se si correggono
 
   // Riprendendo un allenamento messo in pausa ("Continua più tardi"): il tempo riparte da dove si era fermato.
   if (session.pausedAt != null) {
@@ -120,6 +126,19 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
   };
 
   const itemOf = (id) => scheda.items.find((i) => i.exerciseId === id);
+
+  // Quando il timer parte da solo lo si porta sullo schermo, in basso (sopra restano le serie). Se si sta ancora scrivendo si aspetta
+  // che la tastiera si chiuda, per non spostare il campo sotto le dita.
+  const mostraTimer = () => setTimeout(() => {
+    if (document.activeElement?.matches('input[type="text"]')) { document.addEventListener('focusout', mostraTimer, { once: true }); return; }
+    const ruota = wrap.querySelector('.gauge');
+    const comandi = wrap.querySelector('.tctl');
+    if (!ruota || !comandi) return;
+    const { bottom } = comandi.getBoundingClientRect();
+    if (ruota.getBoundingClientRect().top >= 0 && bottom <= window.innerHeight) return;   // si vede già: la pagina non si muove
+    window.scrollBy({ top: bottom - window.innerHeight + 12, behavior: 'smooth' });
+  }, 350);
+  cleanup.push(() => document.removeEventListener('focusout', mostraTimer));
 
   // Timer: uno solo, legato all'esercizio aperto.
   const timerUi = { onTick: () => {}, onDone: () => {} };
@@ -166,7 +185,7 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
       h('h1', { class: 'tit-data' }, `${DAYS[d.getDay()]} ${formatDate(session.date)}`),
       ...(isStarted() ? (bannerOn ? [iniziato] : []) : [h('div', { class: 'inizia-box' }, h('span', { class: 'inizia-alone' }),   // alone colorato dietro il pulsante
         h('button', { class: 'btn-solid inizia-top', onclick: startTraining }, h('span', { class: 'it-t' }, 'Inizia allenamento'), h('span', { class: 'it-s' }, 'Start timer allenamento')))]),
-      ...session.entries.map((entry, idx) => (idx === activeIdx ? openCard(entry, idx) : closedRow(entry, idx))),
+      ...blocchi(session.entries).map((g, n) => (session.entries.indexOf(g[0]) === activeIdx ? openCard(g, n) : closedRow(g, n))),
       h('div', { class: 'stats' },
         h('div', { class: 'stat' }, 'Tempo', stopwatch),
         h('div', { class: 'stat' }, 'Tonnellaggio oggi', totalTon)),
@@ -246,26 +265,29 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
     showSummary(summarize(session, closed, hist), scheda.name, session.date, navigate, exById);
   };
 
-  const closedRow = (entry, idx) => {
+  const nomeDi = (entry) => exById.get(entry.exerciseId)?.name ?? '?';
+
+  const closedRow = (group, n) => {
+    const entry = group[0];
+    const coppia = group.length === 2;
     const ex = exById.get(entry.exerciseId);
-    const apri = () => { activeIdx = idx; if (saved) persist(); render(); openSmoothly(); };
-    const f = famigliaDi(ex, entry.mode);
+    const apri = () => { activeIdx = session.entries.indexOf(entry); if (saved) persist(); render(); openSmoothly(); };
+    const f = coppia ? null : famigliaDi(ex, entry.mode);
+    const fatto = group.every(isEntryDone);
     // Non è un <button>: dentro c'è il pulsante «i», e un pulsante dentro un altro non è ammesso.
-    return h('div', { class: `done-row${isEntryDone(entry) ? ' fatto' : ''}`, role: 'button', tabindex: '0', onclick: apri,
+    return h('div', { class: `done-row${fatto ? ' fatto' : ''}`, role: 'button', tabindex: '0', onclick: apri,
       onkeydown: (e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); apri(); } } },
-      h('span', {}, `${idx + 1} · ${ex?.name ?? '?'}`, entry.mode ? h('small', { class: 'rmodo' }, ` · ${entry.mode}`) : null),
+      h('span', {}, `${n + 1} · ${group.map(nomeDi).join(' + ')}`, !coppia && entry.mode ? h('small', { class: 'rmodo' }, ` · ${entry.mode}`) : null),
       h('span', { class: 'dx' },
         f ? h('button', { class: 'info-es', 'aria-label': 'Informazioni sull\'esercizio', onclick: (e) => { e.stopPropagation(); apriLibreria({ soloEsercizio: f.fam, modalita: f.modalita, indietroA: `Scheda ${scheda.name}` }); } }, 'i') : null,
-        isEntryDone(entry) ? h('span', { class: 'ck', html: '' }, icon('check')) : h('span', { class: 'todo' }, 'da fare')));
+        fatto ? h('span', { class: 'ck', html: '' }, icon('check')) : h('span', { class: 'todo' }, 'da fare')));
   };
 
-  const openCard = (entry, idx) => {
+  // Ciò che è proprio di un esercizio: dati dell'ultima volta, riquadro, modalità e Progressi, «i», nota.
+  const parteDi = (entry) => {
     const ex = exById.get(entry.exerciseId) ?? { id: entry.exerciseId, name: '?', muscleTarget: '' };
     const box = lastBoxState(closed, hist, ex.id);
     const ld = lastDone(closed, hist, ex.id) ?? lastDoneAnywhere(closed, ex.id);   // mai fatto in questa scheda: l'ultima volta in un'altra
-
-    const todayTon = h('b', {}, '');
-    const refreshTon = () => { todayTon.textContent = `${formatKg(tonnage(entry.sets))} kg`; updateTotals(); };
 
     // --- riquadro dell'ultima volta ---
     const last = h('div', { class: `last${collapsedLast.has(ex.id) ? ' collapsed' : ''}` });
@@ -292,114 +314,6 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
       if (ld?.entry.note) last.append(h('div', { class: 'lnote' }, h('span', { class: 'nl' }, 'NOTA'), ld.entry.note));
     }
 
-    // --- serie ---
-    const setsBox = h('div', {});
-    const buildSets = () => {
-      setsBox.replaceChildren();
-      entry.sets.forEach((set, i) => {
-        const isLast = i === entry.sets.length - 1;
-        const txt = (v) => (v == null ? '' : String(v).replace('.', ','));
-        const reps = h('input', { type: 'text', inputmode: 'numeric', placeholder: 'reps', 'aria-label': `Reps serie ${i + 1}` });
-        const kg = h('input', { type: 'text', inputmode: 'decimal', placeholder: 'kg', 'aria-label': `Kg serie ${i + 1}` });
-        const tick = h('button', { class: 'tick', 'aria-label': `Serie ${i + 1}: segna come fatta con i valori proposti` });
-        // Riga fatta (reps scritte): numeri verdi. Altrimenti: i valori proposti in grigio (i kg scritti a mano prima delle reps non sono grigi).
-        const fill = () => {
-          const ok = isSetDone(set);
-          reps.value = ok ? String(set.reps) : txt(set.pReps);
-          kg.value = txt(set.kg ?? (ok ? null : set.pKg));
-        };
-        const look = () => {
-          const ok = isSetDone(set);
-          reps.classList.toggle('proposed', !ok);
-          kg.classList.toggle('proposed', !ok && set.kg == null);
-          tick.classList.toggle('on', ok);
-          tick.replaceChildren(ok ? String(i + 1) : '');   // vuoto da spuntare; spuntato: il numero della serie sul verde
-        };
-        const changed = () => { session.lastInputAt = Date.now(); persist(); look(); refreshTon(); };
-        // Spunta: i valori grigi diventano veri. Toglierla: la riga non conta più e i valori tornano grigi.
-        tick.addEventListener('click', () => {
-          if (isSetDone(set)) {
-            set.pReps = set.reps; set.pKg = set.kg; set.reps = null; set.kg = null;
-            fill(); changed();
-          } else if (set.pReps == null) {
-            reps.focus();   // niente da confermare: si scrive a mano
-          } else {
-            set.reps = set.pReps; set.kg = set.kg ?? set.pKg ?? null;
-            fill(); changed(); askStart();
-          }
-        });
-        // Toccando un campo (grigio o verde) il valore si azzera subito e si scrive quello nuovo. Se si esce senza scrivere niente, torna quello di prima.
-        let scritto = false;
-        for (const f of [reps, kg]) {
-          f.addEventListener('focus', () => { scritto = false; f.value = ''; });
-          f.addEventListener('blur', () => { if (!scritto) fill(); });
-        }
-        reps.addEventListener('input', () => {
-          scritto = true;
-          const n = parseInt(reps.value.replace(/\D/g, ''), 10);
-          if (Number.isFinite(n)) {
-            if (!isSetDone(set)) set.kg = set.kg ?? set.pKg ?? null;   // scrivendo si fa la riga: il kg proposto si registra con lei
-            set.reps = n;
-          } else {
-            if (isSetDone(set)) { set.pKg = set.kg; set.kg = null; }
-            set.reps = null; set.pReps = null;
-          }
-          changed();
-        });
-        reps.addEventListener('change', () => { if (set.reps != null) askStart(); });
-        kg.addEventListener('input', () => {
-          scritto = true;
-          const v = parseKg(kg.value);
-          set.kg = v;
-          if (!isSetDone(set)) {
-            if (v == null) set.pKg = null;
-            else if (set.pReps != null) set.reps = set.pReps;   // kg scritto con reps proposte: la riga è fatta
-          }
-          changed();
-        });
-        kg.addEventListener('change', () => { if (set.reps != null) askStart(); });
-        fill(); look();
-        const arrow = (field) => {
-          const v = (field === 'reps' ? entry.nextReps : entry.nextKg)?.[i];
-          return h('button', { class: `nx${v != null ? ' on' : ''}`, 'aria-label': `${field === 'reps' ? 'Reps' : 'Peso'} per il prossimo allenamento, serie ${i + 1}`, onclick: () => planValue(entry, i, buildSets, field) },
-            v != null ? formatKg(v) : icon('chevronRight'));
-        };
-        const row = h('div', { class: 'set' },
-          tick,
-          h('div', { class: 'f' }, reps, h('small', {}, 'reps')),
-          arrow('reps'),
-          h('div', { class: 'f' }, kg, h('small', {}, 'kg')),
-          arrow('kg'));
-        if (isLast && entry.sets.length > 1) {
-          const sw = h('div', { class: 'set-wrap' }, row,
-            h('button', { class: 'del', onclick: () => removeSet(entry, buildSets, refreshTon) }, 'Elimina'));
-          attachSwipe(row, sw);
-          setsBox.append(sw, h('div', { class: 'hint-del' }, icon('chevronLeft'), 'trascina per cancellare'));   // dice che l'ultima serie si può cancellare
-        } else {
-          setsBox.append(row);
-        }
-      });
-      setsBox.append(h('div', { class: 'set' },
-        h('span', { class: 'n' }, String(entry.sets.length + 1)),
-        h('button', { class: 'add', onclick: () => {
-          entry.sets.push({ reps: null, kg: null });
-          scheda = addSet(scheda, entry.exerciseId);
-          persist(); persistScheda(); buildSets(); refreshTon();
-        } }, '＋ aggiungi serie'),
-        h('span', { class: 'add-pad' })));
-    };
-
-    const removeSet = (en, rebuild, refresh) => {
-      const removed = en.sets.pop();
-      scheda = removeLastSet(scheda, en.exerciseId);
-      persist(); persistScheda(); rebuild(); refresh();
-      toast('Serie eliminata', 'Annulla', () => {
-        en.sets.push(removed);
-        scheda = addSet(scheda, en.exerciseId);
-        persist(); persistScheda(); rebuild(); refresh();
-      });
-    };
-
     // La nota sta sotto il timer. A tutta larghezza.
     const noteBox = h('div', { class: 'note-box' });
     const buildNote = () => {
@@ -414,14 +328,155 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
         noteBox.append(h('button', { class: 'add add-solo', onclick: () => editNote(entry, buildNote) }, '＋ aggiungi nota'));
       }
     };
+    buildNote();
+
+    // Cerchietto «i»: la scheda del libro per questo esercizio, in una finestra (non chiude la scheda).
+    const info = famigliaDi(ex, entry.mode) ? h('button', { class: 'info-es', 'aria-label': 'Informazioni sull\'esercizio', onclick: (e) => { e.stopPropagation(); const f = famigliaDi(ex, entry.mode); apriLibreria({ soloEsercizio: f.fam, modalita: f.modalita, indietroA: `Scheda ${scheda.name}` }); } }, 'i') : null;
+    const fila = h('div', { class: 'modo-fila' },
+      h('button', { class: 'modo-btn', 'aria-label': 'Scegli la modalità dell\'esercizio', onclick: () => chooseMode(entry, ex) },
+        h('span', { class: 'ml' }, 'MODALITÀ'), h('b', {}, entry.mode || 'scegli'), icon('chevronDown')),
+      // Finestra, non cambio di schermata: allenamento e timer restano dove sono.
+      h('button', { class: 'modo-btn prog-btn', onclick: () => openExerciseProgress(
+        { exercise: ex, sessions: [...closed, session], schede: allSchede.map((s) => (s.id === scheda.id ? scheda : s)), schedaId: scheda.id, mode: entry.mode ?? '' },
+        { onClose: scrollToExercise }) }, h('span', { class: 'ml' }, 'PROGRESSI')));
+    return { entry, ex, ld, last, noteBox, info, fila };
+  };
+
+  const openCard = (group, n) => {
+    const coppia = group.length === 2;
+    const first = group[0];
+    const parti = group.map(parteDi);
+
+    const todayTon = h('b', {}, '');
+    const refreshTon = () => { todayTon.textContent = `${formatKg(Math.round(group.reduce((s, e) => s + tonnage(e.sets), 0) * 100) / 100)} kg`; updateTotals(); };
+    const giri = () => Math.max(...group.map((e) => e.sets.length));
+
+    // --- serie ---
+    const setsBox = h('div', {});
+    // Una riga: la serie i dell'esercizio `entry`; `num` è ciò che si legge nel cerchio (1, oppure 1A / 1B).
+    const riga = (entry, i, num) => {
+        const set = entry.sets[i];
+        const txt = (v) => (v == null ? '' : String(v).replace('.', ','));
+        const reps = h('input', { type: 'text', inputmode: 'numeric', placeholder: 'reps', 'aria-label': `Reps serie ${num}` });
+        const kg = h('input', { type: 'text', inputmode: 'decimal', placeholder: 'kg', 'aria-label': `Kg serie ${num}` });
+        const tick = h('button', { class: 'tick', 'aria-label': `Serie ${num}: segna come fatta con i valori proposti` });
+        // Riga fatta (reps scritte): numeri verdi. Altrimenti: i valori proposti in grigio (i kg scritti a mano prima delle reps non sono grigi).
+        const fill = () => {
+          const ok = isSetDone(set);
+          reps.value = ok ? String(set.reps) : txt(set.pReps);
+          kg.value = txt(set.kg ?? (ok ? null : set.pKg));
+        };
+        const look = () => {
+          const ok = isSetDone(set);
+          reps.classList.toggle('proposed', !ok);
+          kg.classList.toggle('proposed', !ok && set.kg == null);
+          tick.classList.toggle('on', ok);
+          tick.replaceChildren(ok || coppia ? num : '');   // vuoto da spuntare (in superserie si legge 1A, 1B); spuntato: il numero sul verde
+        };
+        const changed = () => { session.lastInputAt = Date.now(); persist(); look(); refreshTon(); };
+        // Spunta: i valori grigi diventano veri. Toglierla: la riga non conta più e i valori tornano grigi.
+        tick.addEventListener('click', () => {
+          if (isSetDone(set)) {
+            set.riposo = true;   // tolta e rimessa: il timer non riparte
+            set.pReps = set.reps; set.pKg = set.kg; set.reps = null; set.kg = null;
+            fill(); changed();
+          } else if (set.pReps == null) {
+            reps.focus();   // niente da confermare: si scrive a mano
+          } else {
+            set.reps = set.pReps; set.kg = set.kg ?? set.pKg ?? null;
+            unlockAudio();
+            fill(); changed(); riposa(i); askStart();
+          }
+        });
+        // Toccando un campo (grigio o verde) il valore si azzera subito e si scrive quello nuovo. Se si esce senza scrivere niente, torna quello di prima.
+        let scritto = false;
+        for (const f of [reps, kg]) {
+          f.addEventListener('focus', () => { scritto = false; f.value = ''; });
+          f.addEventListener('blur', () => { if (!scritto) fill(); });
+          f.addEventListener('keydown', () => { if (!set.riposo) unlockAudio(); });   // l'iPhone vuole un gesto per poter suonare
+        }
+        reps.addEventListener('input', () => {
+          scritto = true;
+          const n = parseInt(reps.value.replace(/\D/g, ''), 10);
+          if (Number.isFinite(n)) {
+            if (!isSetDone(set)) set.kg = set.kg ?? set.pKg ?? null;   // scrivendo si fa la riga: il kg proposto si registra con lei
+            set.reps = n;
+          } else {
+            if (isSetDone(set)) { set.riposo = true; set.pKg = set.kg; set.kg = null; }
+            set.reps = null; set.pReps = null;
+          }
+          changed();
+        });
+        reps.addEventListener('change', () => { if (set.reps != null) { riposa(i); askStart(); } });
+        kg.addEventListener('input', () => {
+          scritto = true;
+          const v = parseKg(kg.value);
+          set.kg = v;
+          if (!isSetDone(set)) {
+            if (v == null) set.pKg = null;
+            else if (set.pReps != null) set.reps = set.pReps;   // kg scritto con reps proposte: la riga è fatta
+          }
+          changed();
+        });
+        kg.addEventListener('change', () => { if (set.reps != null) { riposa(i); askStart(); } });
+        fill(); look();
+        const arrow = (field) => {
+          const v = (field === 'reps' ? entry.nextReps : entry.nextKg)?.[i];
+          return h('button', { class: `nx${v != null ? ' on' : ''}`, 'aria-label': `${field === 'reps' ? 'Reps' : 'Peso'} per il prossimo allenamento, serie ${num}`, onclick: () => planValue(entry, i, buildSets, field) },
+            v != null ? formatKg(v) : icon('chevronRight'));
+        };
+        return h('div', { class: 'set' },
+          tick,
+          h('div', { class: 'f' }, reps, h('small', {}, 'reps')),
+          arrow('reps'),
+          h('div', { class: 'f' }, kg, h('small', {}, 'kg')),
+          arrow('kg'));
+    };
+
+    const buildSets = () => {
+      setsBox.replaceChildren();
+      const tot = giri();
+      for (let i = 0; i < tot; i += 1) {
+        const righe = group.map((e, k) => (e.sets[i] ? riga(e, i, coppia ? `${i + 1}${'AB'[k]}` : String(i + 1)) : null)).filter(Boolean);
+        if (i === tot - 1 && tot > 1) {
+          const row = righe.pop();
+          const sw = h('div', { class: 'set-wrap' }, row,
+            h('button', { class: 'del', onclick: () => removeGiro() }, 'Elimina'));
+          attachSwipe(row, sw);
+          setsBox.append(...righe, sw, h('div', { class: 'hint-del' }, icon('chevronLeft'), coppia ? 'trascina per cancellare il giro' : 'trascina per cancellare'));   // dice che l'ultima serie si può cancellare
+        } else {
+          setsBox.append(...righe);
+        }
+        if (coppia && i < tot - 1) setsBox.append(h('div', { class: 'ss-giro' }));
+      }
+      setsBox.append(h('div', { class: 'set' },
+        h('span', { class: 'n' }, String(tot + 1)),
+        h('button', { class: 'add', onclick: () => {
+          for (const e of group) { e.sets.push({ reps: null, kg: null }); scheda = addSet(scheda, e.exerciseId); }
+          persist(); persistScheda(); buildSets(); refreshTon();
+        } }, '＋ aggiungi serie'),
+        h('span', { class: 'add-pad' })));
+    };
+
+    // Toglie l'ultima serie (in superserie: l'ultimo giro), con «Annulla».
+    const removeGiro = () => {
+      const tot = giri();
+      const tolte = group.filter((e) => e.sets.length === tot).map((e) => ({ e, set: e.sets.pop() }));
+      for (const { e } of tolte) scheda = removeLastSet(scheda, e.exerciseId);
+      persist(); persistScheda(); buildSets(); refreshTon();
+      toast('Serie eliminata', 'Annulla', () => {
+        for (const { e, set } of tolte) { e.sets.push(set); scheda = addSet(scheda, e.exerciseId); }
+        persist(); persistScheda(); buildSets(); refreshTon();
+      });
+    };
 
     // --- timer ---
     const ring = createRing();
     // Il timer parte toccando il tempo grande al centro della rotella (niente pulsante "Avvia").
-    const big = h('button', { class: 'big', 'aria-label': 'Avvia o metti in pausa il timer di riposo', onclick: () => tapBig() }, mmss(entry.restSec));
-    const setLabel = h('b', {}, mmss(entry.restSec));
+    const big = h('button', { class: 'big', 'aria-label': 'Avvia o metti in pausa il timer di riposo', onclick: () => tapBig() }, mmss(first.restSec));
+    const setLabel = h('b', {}, mmss(first.restSec));
     const lbl = h('div', { class: 'lb' }, 'START');
-    const showIdle = () => { big.textContent = mmss(entry.restSec); ring.set(1); };
+    const showIdle = () => { big.textContent = mmss(first.restSec); ring.set(1); };
     const pv = h('button', { class: 'pv', onclick: () => editRest() }, 'IMPOSTATO', setLabel);
     // Al centro dei pulsanti: a timer fermo un suggerimento, a timer in corso "Riavvia".
     const mid = h('div', { class: 'mid-slot' });
@@ -435,16 +490,33 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
       if (!force && (timer.running() || Date.now() - silencedAt < 400)) return; // un tocco che ha appena zittito l'allarme non fa partire un nuovo riposo
       unlockAudio();
       ringing?.stop();
-      timerTotal = entry.restSec;
-      timer.start(entry.restSec); // Riavvia = di nuovo il tempo IMPOSTATO, anche se è cambiato dopo l'avvio
-      saveTimer(entry.exerciseId);
+      timerTotal = first.restSec;
+      timer.start(first.restSec); // Riavvia = di nuovo il tempo IMPOSTATO, anche se è cambiato dopo l'avvio
+      saveTimer(first.exerciseId);
       setMid(true);
+    };
+    // Serie completata: il riposo parte da solo (vedi riposo.js).
+    const riposa = (i) => {
+      const r = completaGiro(group.map((e) => e.sets[i]).filter(Boolean), { attivo: timer.running() || timer.paused(), aMano: !!session.riposoAMano });
+      session.riposoAMano = r.aMano;
+      if (r.avvia) startTimer(true);
+      // In superserie il timer conta già dopo il primo esercizio; la pagina si sposta solo a compilazione finita.
+      if (r.mostra && (timer.running() || timer.paused())) mostraTimer();
+      persist();
+    };
+    // Avvio a mano da timer fermo, prima di compilare la serie: completandola non ne parte un secondo.
+    // «Riavvia» invece riprende un riposo già contato e non conta come avvio a mano.
+    const avviaAMano = () => {
+      if (Date.now() - silencedAt < 400) return;
+      session.riposoAMano = true;
+      startTimer();
+      persist();
     };
     // Toccando il tempo: avvia; se sta contando mette in pausa; se è in pausa riparte da dove era.
     const tapBig = () => {
-      if (timer.running()) { timer.pause(); saveTimer(entry.exerciseId); setMid(true); return; }
-      if (timer.paused()) { unlockAudio(); timer.resume(); saveTimer(entry.exerciseId); setMid(true); return; }
-      startTimer();
+      if (timer.running()) { timer.pause(); saveTimer(first.exerciseId); setMid(true); return; }
+      if (timer.paused()) { unlockAudio(); timer.resume(); saveTimer(first.exerciseId); setMid(true); return; }
+      avviaAMano();
     };
     setMid(false);
     timerUi.onTick = (s) => { big.textContent = mmss(s); ring.set(timerTotal > 0 ? Math.min(1, s / timerTotal) : 0); };
@@ -467,22 +539,22 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
       document.addEventListener('pointerdown', stop, true);
     };
     const changeRest = (delta) => {
-      const next = Math.max(MIN_REST, entry.restSec + delta);
-      const moved = next - entry.restSec;
+      const next = Math.max(MIN_REST, first.restSec + delta);
+      const moved = next - first.restSec;
       applyRest(next);
-      if (moved !== 0 && (timer.running() || timer.paused())) { timer.adjust(moved); timerTotal += moved; saveTimer(entry.exerciseId); } // sposta anche il tempo che manca
+      if (moved !== 0 && (timer.running() || timer.paused())) { timer.adjust(moved); timerTotal += moved; saveTimer(first.exerciseId); } // sposta anche il tempo che manca
     };
     const applyRest = (sec) => {
-      entry.restSec = sec;
-      scheda = { ...scheda, items: scheda.items.map((x) => (x.exerciseId === entry.exerciseId ? { ...x, restSec: sec } : x)) };
+      for (const e of group) e.restSec = sec;   // superserie: un recupero solo per la coppia
+      scheda = { ...scheda, items: scheda.items.map((x) => (group.some((e) => e.exerciseId === x.exerciseId) ? { ...x, restSec: sec } : x)) };
       setLabel.textContent = mmss(sec);
       if (!timer.running() && !timer.paused()) showIdle();
       persist(); persistScheda();
     };
     // Come il timer dell'iPhone: due rotelle (minuti e secondi) da far scorrere.
     const editRest = () => {
-      const mw = wheel(59, Math.floor(entry.restSec / 60), 'min');
-      const sw = wheel(59, entry.restSec % 60, 'sec');
+      const mw = wheel(59, Math.floor(first.restSec / 60), 'min');
+      const sw = wheel(59, first.restSec % 60, 'sec');
       const err = h('div', { class: 'err' });
       const m = modal(h('div', {},
         h('div', { class: 'cap' }, 'Tempo di riposo'),
@@ -523,23 +595,23 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
       db.setMeta('alarmSec', alarmSec);
     });
 
+    const chiudi = () => { activeIdx = -1; if (saved) persist(); render(); };
+    const [a] = parti;
+    const muscolo = (ex) => (ex.muscleTarget || '').split('(')[0].trim().toUpperCase();
+    const titolo = (p, k) => h('div', { class: 'ss-nome' }, h('b', {}, `${'AB'[k]} · ${p.ex.name}`), p.info);
+    const sostBtn = (p) => h('button', { class: 'sost-btn', onclick: () => sostituisci(p.entry, session.entries.indexOf(p.entry), p.ex) },
+      coppia ? `Sostituisci «${p.ex.name}»` : 'Sostituisci esercizio');
+    const liberi = blocchi(session.entries).filter((g) => g.length === 1 && g[0] !== first);
     const card = h('div', { class: 'card' },
-      h('div', { class: 'hd', role: 'button', tabindex: '0', 'aria-expanded': 'true', 'aria-label': 'Chiudi l\'esercizio', onclick: () => { activeIdx = -1; if (saved) persist(); render(); } }, h('span', {}, `${idx + 1} · ${ex.name}`),
-        // Cerchietto «i» al centro della riga: la scheda del libro per questo esercizio, in una finestra (non chiude la scheda).
-        famigliaDi(ex, entry.mode) ? h('button', { class: 'info-es', 'aria-label': 'Informazioni sull\'esercizio', onclick: (e) => { e.stopPropagation(); const f = famigliaDi(ex, entry.mode); apriLibreria({ soloEsercizio: f.fam, modalita: f.modalita, indietroA: `Scheda ${scheda.name}` }); } }, 'i') : null,
-        h('small', {}, (ex.muscleTarget || '').split('(')[0].trim().toUpperCase())),
+      h('div', { class: 'hd', role: 'button', tabindex: '0', 'aria-expanded': 'true', 'aria-label': 'Chiudi l\'esercizio', onclick: chiudi },
+        h('span', {}, coppia ? `${n + 1} · Superserie` : `${n + 1} · ${a.ex.name}`),
+        coppia ? null : a.info,   // cerchietto «i» al centro della riga
+        h('small', {}, coppia ? '' : muscolo(a.ex))),
       h('div', { class: 'bd' },
-        h('div', { class: 'modo-fila' },
-          h('button', { class: 'modo-btn', 'aria-label': 'Scegli la modalità dell\'esercizio', onclick: () => chooseMode(entry, ex) },
-            h('span', { class: 'ml' }, 'MODALITÀ'), h('b', {}, entry.mode || 'scegli'), icon('chevronDown')),
-          // Finestra, non cambio di schermata: allenamento e timer restano dove sono.
-          h('button', { class: 'modo-btn prog-btn', onclick: () => openExerciseProgress(
-            { exercise: ex, sessions: [...closed, session], schede: allSchede.map((s) => (s.id === scheda.id ? scheda : s)), schedaId: scheda.id, mode: entry.mode ?? '' },
-            { onClose: scrollToExercise }) }, h('span', { class: 'ml' }, 'PROGRESSI'))),
-        last,
+        coppia ? parti.map((p, k) => h('div', { class: 'ss-es' }, titolo(p, k), p.fila, p.last)) : [a.fila, a.last],
         setsBox,
         h('div', { class: 'tons' },
-          h('div', { class: 'ul' }, 'TONNELLAGGIO ULTIMO', h('b', {}, `${ld ? formatKg(tonnage(ld.entry.sets)) : 0} kg`)),
+          h('div', { class: 'ul' }, 'TONNELLAGGIO ULTIMO', h('b', {}, `${formatKg(Math.round(parti.reduce((s, p) => s + (p.ld ? tonnage(p.ld.entry.sets) : 0), 0) * 100) / 100)} kg`)),
           h('div', { class: 'oggi' }, 'TONNELLAGGIO OGGI', todayTon)),
         h('div', { class: 'gauge' }, ring.el, h('div', { class: 'mid' }, lbl, big, pv)),
         h('div', { class: 'tctl' },
@@ -548,10 +620,10 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
           h('button', { class: 'pm plus', onclick: () => changeRest(10) }, '＋10s')),
         h('div', { class: 'alh' }, h('span', { class: 'ic', html: '' }, icon('bell')), h('span', { class: 'lb2' }, 'ALLARME'),
           h('span', {}, '3 s'), slBox, h('span', {}, '15 s'), sliderVal),
-        noteBox,
-        h('button', { class: 'sost-btn', onclick: () => sostituisci(entry, idx, ex) }, 'Sostituisci esercizio')));
+        coppia ? parti.map((p, k) => h('div', { class: 'ss-es' }, titolo({ ...p, info: null }, k), p.noteBox, sostBtn(p))) : [a.noteBox, sostBtn(a)],
+        coppia ? h('button', { class: 'sost-btn', onclick: () => sciogli(first) }, 'Separa')
+          : h('button', { class: 'sost-btn', onclick: () => scegliCompagno(first, liberi.map((g) => g[0])) }, 'Unisci in superserie')));   // anche senza esercizi liberi: se ne può aggiungere uno
     buildSets();
-    buildNote();
     refreshTon();
     ring.set(1);
     if (timer.running() || timer.paused()) {
@@ -561,20 +633,74 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
     return card;
   };
 
+  // --- superserie in palestra ---
+  // Vale per l'allenamento di oggi e resta nella scheda, finché non si separano a mano.
+  const applicaCoppia = async (fn) => {
+    const r = fn({ entries: session.entries, items: [...scheda.items].sort((x, y) => x.order - y.order) });
+    session.entries = r.entries;
+    scheda = { ...scheda, items: r.items };
+    await persistScheda();
+    if (saved) await persist();
+  };
+  // Unisce e riapre il riquadro della coppia.
+  const uniscoE = async (entry, fn) => {
+    activeIdx = -1;
+    await applicaCoppia(fn);
+    activeIdx = inizioBlocco(session.entries.findIndex((e) => e.exerciseId === entry.exerciseId));
+    if (saved) await persist();
+    render();
+  };
+  const scegliCompagno = (entry, altri) => {
+    const m = modal(h('div', {},
+      h('div', { class: 'cap' }, 'Unisci in superserie'),
+      h('p', { class: 'txt' }, `Con «${nomeDi(entry)}»:`),
+      h('div', { class: 'modi' }, altri.map((altro) => h('button', { class: 'modo-op', onclick: () => {
+        m.close();
+        uniscoE(entry, (d) => ({ entries: unisci(d.entries, entry.exerciseId, altro.exerciseId), items: unisci(d.items, entry.exerciseId, altro.exerciseId) }));
+      } }, nomeDi(altro)))),
+      h('button', { class: 'btn3d', onclick: () => { m.close(); nuovoCompagno(entry); } }, h('span', { class: 'gymtxt' }, 'Nuovo esercizio')),
+      h('div', { class: 'row2' }, h('button', { class: 'btn-line', onclick: () => m.close() }, 'Annulla'))), { onClose: scrollToExercise });
+  };
+  // Un esercizio che non è ancora nell'allenamento: si aggiunge alla scheda con le stesse serie del compagno, già unito.
+  const nuovoCompagno = (entry) => {
+    const occupato = (id) => id === entry.exerciseId || blocchi(session.entries).some((g) => g.length === 2 && g.some((e) => e.exerciseId === id));
+    scegliEsercizio({
+      titolo: 'Nuovo esercizio',
+      testo: `Si aggiunge a questa scheda, in superserie con «${nomeDi(entry)}».`,
+      conferma: 'Aggiungi',
+      escluso: occupato,
+      scegli: async (nuovo, modalita, chiudi) => {
+        if (occupato(nuovo.id)) { toast(`«${nuovo.name}» è già ${nuovo.id === entry.exerciseId ? 'questo esercizio' : 'in una superserie'}`, 'OK', null, 5000); return; }
+        const vecchio = scheda.items.find((i) => i.exerciseId === nuovo.id);
+        const item = vecchio && !vecchio.hidden ? vecchio
+          : { exerciseId: nuovo.id, setCount: entry.sets.length, restSec: entry.restSec, hidden: false, ...(modalita ? { mode: modalita } : {}) };
+        chiudi();
+        await uniscoE(entry, (d) => conCompagno(d, entry.exerciseId, newEntry(item, closed, hist, modalita), item));
+      },
+    });
+  };
+  const sciogli = async (entry) => {
+    await applicaCoppia((d) => ({ entries: separa(d.entries, entry.exerciseId), items: separa(d.items, entry.exerciseId) }));
+    activeIdx = session.entries.findIndex((e) => e.exerciseId === entry.exerciseId);
+    if (saved) await persist();
+    render();
+  };
+
   // --- sostituire l'esercizio (es. Affondi → Leg curl) ---
   // Vale solo per questa scheda, da adesso in poi: stessa posizione e stesse serie. Lo storico dell'esercizio vecchio non si tocca e
   // resta in Progressi; quello nuovo riparte dai suoi valori (se l'hai già fatto in un'altra scheda, dall'ultima volta).
-  const sostituisci = (entry, idx, ex) => {
+  // Finestra per scegliere un esercizio: dalla libreria (per gruppo muscolare, come in Crea) o scrivendone il nome.
+  // `escluso`: id da non suggerire. `scegli(esercizio, modalità, chiudi)` decide che cosa farne.
+  const scegliEsercizio = ({ titolo, testo, conferma, escluso, scegli }) => {
     const input = h('input', { class: 'input', placeholder: 'Nome del nuovo esercizio', 'aria-label': 'Nome del nuovo esercizio' });
     const sug = h('div', { class: 'suggest' });
     const extra = h('div', {});
     const norm = (t) => t.trim().toLowerCase();
-    const inScheda = (id) => scheda.items.some((i) => i.exerciseId === id && !i.hidden);
     const tutti = () => [...exById.values()];
     const refresh = () => {
       const q = norm(input.value);
-      sug.replaceChildren(...tutti().filter((e) => q && norm(e.name).includes(q) && !inScheda(e.id)).slice(0, 6)
-        .map((e) => h('button', { onclick: () => applica(e) }, e.name)));
+      sug.replaceChildren(...tutti().filter((e) => q && norm(e.name).includes(q) && !escluso(e.id)).slice(0, 6)
+        .map((e) => h('button', { onclick: () => fatto(e) }, e.name)));
       extra.replaceChildren();
       if (q && !tutti().some((e) => norm(e.name) === q)) {
         extra.append(h('p', { class: 'txt mute' }, 'Esercizio nuovo: che muscolo lavora?'),
@@ -582,18 +708,7 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
       }
     };
     input.addEventListener('input', refresh);
-    const applica = async (nuovo) => {
-      if (nuovo.id === ex.id) return;
-      if (isEntryDone(entry) && !(await confirmBox('Sostituire?', `Hai già fatto delle serie di «${ex.name}» oggi: verranno tolte da questo allenamento.`, 'Sostituisci', 'btn-pink'))) return;
-      const haStorico = closed.some((x) => x.entries.some((e) => e.exerciseId === ex.id && isEntryDone(e)));
-      scheda = replaceExercise(scheda, ex.id, nuovo.id, haStorico);
-      const item = scheda.items.find((i) => i.exerciseId === nuovo.id && !i.hidden);
-      session.entries[idx] = newEntry(item, closed, hist);
-      await persistScheda();
-      if (saved) await persist();   // la bozza si salva da sola solo se l'allenamento era già iniziato
-      m.close();
-      render();
-    };
+    const fatto = (ex, modalita) => scegli(ex, modalita, () => m.close());
     const crea = async () => {
       const v = input.value.trim();
       if (!v) return;
@@ -605,18 +720,50 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
         await db.put('exercises', nuovo);
         exById.set(nuovo.id, nuovo);
       }
-      if (inScheda(nuovo.id)) { input.value = ''; refresh(); return; }   // è già in questa scheda
-      applica(nuovo);
+      fatto(nuovo);
     };
+    const daLibreria = async (fam, modalita) => {
+      const r = esercizioDaLibreria(fam, modalita, tutti());
+      await db.put('exercises', r.ex);
+      exById.set(r.ex.id, r.ex);
+      fatto(r.ex, r.modalita);
+    };
+    const sfoglia = h('button', { class: 'btn3d', onclick: () => apriLibreria({ sceglie: daLibreria, testoScegli: 'Usa questo esercizio' }) },
+      h('span', { class: 'gymtxt' }, 'Scegli dalla libreria degli esercizi'));
     const m = modal(h('div', {},
-      h('div', { class: 'cap' }, `Sostituisci «${ex.name}»`),
-      h('p', { class: 'txt mute' }, 'Solo in questa scheda, da adesso. Lo storico dell\'esercizio che togli resta in Progressi.'),
-      input, sug, extra, h('div', { style: 'height:8px' }),
+      h('div', { class: 'cap' }, titolo),
+      h('p', { class: 'txt mute' }, testo),
+      sfoglia, input, sug, extra, h('div', { style: 'height:8px' }),
       h('div', { class: 'row2' },
         h('button', { class: 'btn-line', onclick: () => m.close() }, 'Annulla'),
-        h('button', { class: 'btn-solid', onclick: crea }, 'Sostituisci'))), { onClose: scrollToExercise });
-    input.focus();
+        h('button', { class: 'btn-solid', onclick: crea }, conferma))), { onClose: scrollToExercise });
   };
+  const giaInScheda = (id) => scheda.items.some((i) => i.exerciseId === id && !i.hidden);
+
+  // --- sostituire l'esercizio (es. Affondi → Leg curl) ---
+  // Vale solo per questa scheda, da adesso in poi: stessa posizione e stesse serie. Lo storico dell'esercizio vecchio non si tocca e
+  // resta in Progressi; quello nuovo riparte dai suoi valori (se l'hai già fatto in un'altra scheda, dall'ultima volta).
+  const sostituisci = (entry, idx, ex) => scegliEsercizio({
+    titolo: `Sostituisci «${ex.name}»`,
+    testo: 'Solo in questa scheda, da adesso. Lo storico dell\'esercizio che togli resta in Progressi.',
+    conferma: 'Sostituisci',
+    escluso: giaInScheda,
+    scegli: async (nuovo, modalita, chiudi) => {
+      // Lo stesso esercizio con un'altra modalità: cambia solo la modalità di oggi.
+      if (nuovo.id === ex.id) { if (modalita) { entry.mode = modalita; if (saved) await persist(); chiudi(); render(); } return; }
+      if (giaInScheda(nuovo.id)) { toast(`«${nuovo.name}» è già nella scheda`, 'OK', null, 5000); return; }
+      if (isEntryDone(entry) && !(await confirmBox('Sostituire?', `Hai già fatto delle serie di «${ex.name}» oggi: verranno tolte da questo allenamento.`, 'Sostituisci', 'btn-pink'))) return;
+      const haStorico = closed.some((x) => x.entries.some((e) => e.exerciseId === ex.id && isEntryDone(e)));
+      scheda = replaceExercise(scheda, ex.id, nuovo.id, haStorico, modalita);
+      const item = scheda.items.find((i) => i.exerciseId === nuovo.id && !i.hidden);
+      // La superserie resta anche se la bozza è di prima dell'ultima modifica alla scheda.
+      session.entries[idx] = { ...newEntry(item, closed, hist, modalita), ...(entry.conSuccessivo ? { conSuccessivo: true } : {}) };
+      await persistScheda();
+      if (saved) await persist();   // la bozza si salva da sola solo se l'allenamento era già iniziato
+      chiudi();
+      render();
+    },
+  });
 
   // --- nota di oggi ---
   const editNote = (entry, rebuild) => {
@@ -733,7 +880,7 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
     if (!st || st.sessionId !== session.id) return;
     const idx = session.entries.findIndex((e) => e.exerciseId === st.exerciseId);
     if (idx < 0) { clearTimer(); return; }
-    activeIdx = idx;
+    activeIdx = inizioBlocco(idx);
     timerTotal = st.total;
     if (st.pausedLeft != null) {
       timer.restorePaused(st.pausedLeft, st.total);

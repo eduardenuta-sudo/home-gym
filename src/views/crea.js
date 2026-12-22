@@ -3,7 +3,8 @@ import { archiveScheda } from '../domain.js';
 import { openHistory } from './storico-popup.js';
 import { playIntro, ripristinaVetri } from '../intro.js';
 import { famigliaDi } from '../famiglia-di.js';
-import { apriLibreria, cercaInLibreria, datiEsercizio, nomiEsistenti } from './libreria.js';
+import { blocchi, normalizza, unisci, separa, spostaBlocco, riporta } from '../superserie.js';
+import { apriLibreria, cercaInLibreria, esercizioDaLibreria } from './libreria.js';
 
 const PETTO = [0.364, 0.597];   // il petto nella figura (img/crea-gym.png)
 const VICINO = 11;            // ingrandimento di partenza della sagoma: lo schermo è tutto nero
@@ -23,6 +24,7 @@ export const renderCrea = async ({ db, params, navigate }) => {
 
   let name = editing?.name ?? (copying ? `${source.name} (copia)` : '');
   let items = editing ? editing.items.map((i) => ({ ...i })) : copying ? source.items.filter((i) => !i.hidden).map((i, k) => ({ ...i, order: k + 1 })) : [];
+  items = normalizza([...items].sort((a, b) => a.order - b.order));
   const el = h('div', { class: 'crea' });
   document.body.classList.add('verde');   // verde del tema (bordi e ombre), come le altre schermate
   const destroy = () => document.body.classList.remove('verde');
@@ -55,7 +57,7 @@ export const renderCrea = async ({ db, params, navigate }) => {
       h('h2', { class: 'gymtxt' }, 'Nome della scheda'),
       nameInput(),
       h('h2', { class: 'gymtxt' }, 'Esercizi'),
-      ...items.filter((i) => !i.hidden).map((it, idx, vis) => exerciseRow(it, idx, vis.length)),
+      ...exerciseList(),
       addExerciseBox(),
       removedBox(),
       h('button', { class: 'btn3d crea-salva', onclick: review }, h('span', { class: 'gymtxt' }, copying ? 'Salva come nuova scheda' : 'Salva scheda')),
@@ -77,23 +79,31 @@ export const renderCrea = async ({ db, params, navigate }) => {
       }));
   };
 
-  const move = (it, delta) => {
-    const vis = items.filter((i) => !i.hidden);
-    const a = vis.indexOf(it);
-    const b = a + delta;
-    if (b < 0 || b >= vis.length) return;
-    const ia = items.indexOf(vis[a]);
-    const ib = items.indexOf(vis[b]);
-    [items[ia], items[ib]] = [items[ib], items[ia]];
-    draw();
+  const move = (it, delta) => { items = spostaBlocco(items, it.exerciseId, delta); draw(); };
+
+  // L'elenco a blocchi: un esercizio solo (con «Unisci al successivo» se anche il prossimo è libero) o una superserie con «Separa».
+  const exerciseList = () => {
+    const gruppi = blocchi(items);
+    let n = 0;
+    return gruppi.flatMap((g, i) => {
+      const rows = g.map((it) => exerciseRow(it, n++, i === 0, i === gruppi.length - 1));
+      if (g.length === 2) {
+        return [h('div', { class: 'ss-coppia' }, h('div', { class: 'ss-tit' }, 'SUPERSERIE'), ...rows,
+          h('button', { class: 'mini-btn ss-btn', onclick: () => { items = separa(items, g[0].exerciseId); draw(); } }, 'Separa'))];
+      }
+      const next = gruppi[i + 1];
+      return next?.length === 1
+        ? [...rows, h('button', { class: 'mini-btn ss-btn', onclick: () => { items = unisci(items, g[0].exerciseId, next[0].exerciseId); draw(); } }, 'Unisci al successivo')]
+        : rows;
+    });
   };
 
-  const exerciseRow = (it, idx, total) => {
+  const exerciseRow = (it, idx, primo, ultimo) => {
     const ex = exById.get(it.exerciseId);
     return h('div', { class: 'list-row' },
       h('div', { class: 'nm' }, `${idx + 1} · ${ex?.name ?? '?'}`, h('small', {}, ex?.muscleTarget ?? '')),
-      h('button', { class: 'mini-btn', 'aria-label': 'Sposta su', disabled: idx === 0, onclick: () => move(it, -1) }, rotate(icon('chevronDown'), 180)),
-      h('button', { class: 'mini-btn', 'aria-label': 'Sposta giù', disabled: idx === total - 1, onclick: () => move(it, 1) }, icon('chevronDown')),
+      h('button', { class: 'mini-btn', 'aria-label': 'Sposta su', disabled: primo, onclick: () => move(it, -1) }, rotate(icon('chevronDown'), 180)),
+      h('button', { class: 'mini-btn', 'aria-label': 'Sposta giù', disabled: ultimo, onclick: () => move(it, 1) }, icon('chevronDown')),
       famigliaDi(ex, it.mode) ? h('button', { class: 'mini-btn', 'aria-label': 'Informazioni sull\'esercizio', onclick: () => { const f = famigliaDi(ex, it.mode); apriLibreria({ soloEsercizio: f.fam, modalita: f.modalita, indietroA: name.trim() ? `Scheda ${name.trim()}` : 'Scheda' }); } }, 'i') : null,
       editing ? h('button', { class: 'mini-btn', onclick: () => rename(ex) }, 'Rinomina') : null,
       h('button', { class: 'mini-btn danger', onclick: () => remove(it) }, 'Togli'));
@@ -116,8 +126,9 @@ export const renderCrea = async ({ db, params, navigate }) => {
   };
 
   const remove = (it) => {
-    if (hasHistory(it.exerciseId)) it.hidden = true; // nascosto, lo storico resta
-    else items = items.filter((x) => x !== it);
+    items = separa(items, it.exerciseId);   // togliendone uno la superserie si scioglie
+    if (hasHistory(it.exerciseId)) items = items.map((x) => (x.exerciseId === it.exerciseId ? { ...x, hidden: true } : x)); // nascosto, lo storico resta
+    else items = items.filter((x) => x.exerciseId !== it.exerciseId);
     draw();
   };
 
@@ -150,7 +161,8 @@ export const renderCrea = async ({ db, params, navigate }) => {
 
     const add = async (ex) => {
       const existing = items.find((i) => i.exerciseId === ex.id);
-      if (existing) existing.hidden = false;
+      if (existing?.hidden) items = riporta(items, ex.id);
+      else if (existing) { /* già nella scheda */ }
       else items.push({ exerciseId: ex.id, order: items.length + 1, ...NEW_ITEM });
       draw();
     };
@@ -158,23 +170,13 @@ export const renderCrea = async ({ db, params, navigate }) => {
     // Esercizio della libreria con la modalità scelta (es. «Panca piana · manubri»): va nell'esercizio che hai già con quel nome
     // (stessa categoria, storico intatto) e gli si aggiunge solo quella modalità; se non c'è, se ne crea uno nuovo con muscolo e sinergici del libro.
     const addDaLibreria = async (fam, modalita) => {
-      const mod = modalita ?? fam.varianti[0].modalita;
-      const dati = datiEsercizio(fam, mod);
-      const nomi = nomiEsistenti(fam, mod).map(norm);
-      let ex = exList.find((e) => e.libFamiglia === fam.nome) ?? nomi.map((n) => exList.find((e) => norm(e.name) === n)).find(Boolean);
-      if (!ex) {
-        ex = { id: uid('ex'), ...dati };
-        exList.push(ex); exById.set(ex.id, ex);
-      } else {
-        if (!(ex.modes ?? []).some((m) => norm(m) === norm(dati.modes[0]))) ex.modes = [...(ex.modes ?? []), dati.modes[0]];
-        ex.libFamiglia = ex.libFamiglia ?? fam.nome;
-        if (!ex.ruoli && dati.ruoli) ex.ruoli = dati.ruoli;
-      }
+      const { ex, nuovo, modalita: scelta } = esercizioDaLibreria(fam, modalita, exList);
+      if (nuovo) { exList.push(ex); exById.set(ex.id, ex); }
       await db.put('exercises', ex);
-      if (inList(ex.id)) { alertBox(`«${ex.name}» è già nella scheda. La modalità «${dati.modes[0]}» è stata aggiunta: la scegli durante l'allenamento.`); return; }
+      if (inList(ex.id)) { alertBox(`«${ex.name}» è già nella scheda. La modalità «${scelta}» è stata aggiunta: la scegli durante l'allenamento.`); return; }
       const existing = items.find((i) => i.exerciseId === ex.id);
-      if (existing) { existing.hidden = false; existing.mode = dati.modes[0]; }
-      else items.push({ exerciseId: ex.id, order: items.length + 1, ...NEW_ITEM, mode: dati.modes[0] });
+      if (existing) { items = riporta(items, ex.id); items.find((i) => i.exerciseId === ex.id).mode = scelta; }
+      else items.push({ exerciseId: ex.id, order: items.length + 1, ...NEW_ITEM, mode: scelta });
       draw();
     };
 
@@ -207,7 +209,7 @@ export const renderCrea = async ({ db, params, navigate }) => {
       editing ? 'Salvare le modifiche?' : copying ? 'Salvare come nuova scheda?' : 'Salvare la scheda?',
       `${name.trim()}: ${vis.map((i) => exById.get(i.exerciseId)?.name).join(' · ')}`, 'Salva');
     if (!ok) return;
-    const ordered = items.map((i, k) => ({ ...i, order: k + 1 }));
+    const ordered = normalizza(items).map((i, k) => ({ ...i, order: k + 1 }));
     const scheda = editing
       ? { ...editing, name: name.trim(), items: ordered }
       : { id: uid('sc'), name: name.trim(), createdAt: todayIso(), status: 'active', lastTrainedAt: null, pauses: [], items: ordered, ...(copying ? { parentId: source.id } : {}) };   // parentId: la nuova scheda eredita storico e valori di quella da cui nasce

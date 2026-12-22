@@ -107,28 +107,32 @@ export const closedAloneText = (s) => {
 };
 
 // Esercizio di un allenamento nuovo: serie vuote con i valori proposti dall'ultima volta (in questa scheda o, se non c'è, in un'altra).
-export const newEntry = (item, sessions, historyOf) => {
-  const qui = lastDone(sessions, historyOf, item.exerciseId);
+// `scelta`: modalità scelta apposta adesso (sostituzione dalla libreria): vale su quella dell'ultima volta.
+export const newEntry = (item, sessions, historyOf, scelta) => {
+  const qui = lastDone(sessions, historyOf, item.exerciseId, scelta);
+  const modalita = scelta ?? item.mode;
   let ld = qui ?? lastDoneAnywhere(sessions, item.exerciseId);
   // Esercizio aggiunto dalla libreria con una modalità scelta (item.mode): la prima volta in questa scheda si guardano gli allenamenti fatti
   // con quella modalità (prima in questa scheda, poi in tutte); se lo storico non ha mai usato modalità, valgono quelli senza modalità.
   // Altrimenti niente valori proposti: i pesi di un'altra modalità non c'entrano.
-  if (!qui && item.mode) {
+  if (!qui && modalita) {
     const conModalita = sessions.some((x) => x.entries.some((e) => e.exerciseId === item.exerciseId && isEntryDone(e) && (e.mode ?? '') !== ''));
-    ld = lastDone(sessions, historyOf, item.exerciseId, item.mode) ?? lastDoneAnywhere(sessions, item.exerciseId, item.mode)
+    ld = lastDone(sessions, historyOf, item.exerciseId, modalita) ?? lastDoneAnywhere(sessions, item.exerciseId, modalita)
       ?? (conModalita ? null : lastDoneAnywhere(sessions, item.exerciseId, ''));
   }
   const sets = Array.from({ length: item.setCount }, (_, i) => ({ reps: null, kg: null, ...(ld ? proposedSet(ld.entry, i) : {}) }));
-  return { exerciseId: item.exerciseId, sets, note: '', restSec: item.restSec, mode: qui?.entry.mode ?? item.mode ?? ld?.entry.mode ?? '' }; // modalità: parte da quella dell'ultima volta
+  return { exerciseId: item.exerciseId, sets, note: '', restSec: item.restSec, mode: scelta ?? qui?.entry.mode ?? item.mode ?? ld?.entry.mode ?? '', // modalità: parte da quella dell'ultima volta
+    ...(item.conSuccessivo ? { conSuccessivo: true } : {}) };   // superserie con l'esercizio dopo
 };
 
 // Sostituisce un esercizio della scheda con un altro, nella stessa posizione e con le stesse serie. Il vecchio resta tra i nascosti
 // (consultabile in "Esercizi tolti") se ha storico; il suo storico non si tocca mai.
-export const replaceExercise = (scheda, oldId, newId, keepOld) => {
+export const replaceExercise = (scheda, oldId, newId, keepOld, mode) => {
   const old = scheda.items.find((i) => i.exerciseId === oldId);
   const items = scheda.items.filter((i) => i.exerciseId !== newId || i.exerciseId === oldId)   // un eventuale nuovo già nascosto riprende il posto
-    .map((i) => (i === old ? { ...old, exerciseId: newId, hidden: false } : i));
-  return { ...scheda, items: keepOld ? [...items, { ...old, hidden: true }] : items };
+    .map((i) => (i === old ? { ...old, exerciseId: newId, hidden: false, mode } : i));   // la modalità del vecchio non vale per il nuovo
+  const { conSuccessivo, ...tolto } = old;   // la copia nascosta non resta in superserie
+  return { ...scheda, items: keepOld ? [...items, { ...tolto, hidden: true }] : items };
 };
 
 export const newSession = (scheda, sessions, today, now, historyOf = scheda.id) => {
