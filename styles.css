@@ -180,6 +180,7 @@ textarea.field-line { text-align: left; font-size: 16px; font-weight: 500; color
 .mini-btn.danger { color: var(--pink); }
 .suggest { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
 .suggest button { background: none; border: var(--hair) solid var(--lime-soft); color: var(--text); border-radius: 10px; padding: 7px 10px; font-size: 14px; }
+.suggest .sug-lib { border-style: dashed; color: var(--yellow); }
 .input { width: 100%; background: var(--field); border: var(--hair) solid var(--lime-soft); border-radius: 14px; padding: 14px; font-size: 18px; color: var(--white); }
 .input:focus { outline: none; box-shadow: 0 0 0 1px var(--lime); }
 .install { background: var(--card); border: var(--hair) solid var(--lime-soft); border-radius: 14px; padding: 12px 14px; margin-bottom: 14px; font-size: 14px; color: var(--mute); display: flex; gap: 10px; align-items: center; }
@@ -714,8 +715,6 @@ button.tit-rinomina .ico svg { width: 22px; height: 22px; stroke-width: 2.2; }
 .lib-imgs.uno .lib-im img { height: auto; max-height: 220px; }
 .lib-im span { display: block; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--green); font-weight: 700; margin-top: 6px; }
 .lib-fonte { font-size: 13px; color: var(--mute); margin: 12px 0; }
-.lib-sfoglia { display: block; width: 100%; min-height: 52px; background: none; border: var(--line1) solid var(--lime); color: var(--lime); border-radius: 18px; font-size: 15px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
-.suggest .sug-lib { border-style: dashed; color: var(--yellow); }
 
 .lib-mod { font-size: 18px; font-weight: 600; color: var(--green); }
 

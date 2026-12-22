@@ -52,7 +52,7 @@ export const renderCrea = async ({ db, params, navigate }) => {
       figura,
       h('div', { class: 'inizia-tit' }, h('span', { class: 'gymtxt' }, editing ? 'Modifica scheda' : copying ? 'Nuova scheda' : 'Crea nuove schede')),
       editing || copying ? h('p', { class: 'txt mute crea-sub' }, copying ? `Parte da «${source.name}»` : name) : null,
-      h('label', { class: 'cap' }, 'Nome della scheda'),
+      h('h2', { class: 'gymtxt' }, 'Nome della scheda'),
       nameInput(),
       h('h2', { class: 'gymtxt' }, 'Esercizi'),
       ...items.filter((i) => !i.hidden).map((it, idx, vis) => exerciseRow(it, idx, vis.length)),
@@ -178,7 +178,10 @@ export const renderCrea = async ({ db, params, navigate }) => {
       draw();
     };
 
+    const campo = h('div', { style: 'display:none' }, input, sug, extra, h('div', { style: 'height:8px' }));
+    campo.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addBtn.click(); } });   // il campo è sotto il pulsante: si conferma anche dalla tastiera
     const addBtn = h('button', { class: 'btn3d', onclick: async () => {
+      if (campo.style.display === 'none') { campo.style.display = ''; input.focus(); return; }
       const v = input.value.trim();
       if (!v) return;
       let ex = exList.find((e) => norm(e.name) === norm(v));
@@ -191,9 +194,9 @@ export const renderCrea = async ({ db, params, navigate }) => {
         exList.push(ex); exById.set(ex.id, ex);
       }
       add(ex);
-    } }, h('span', { class: 'gymtxt' }, 'Aggiungi esercizio'));
-    const sfoglia = h('button', { class: 'btn-line lib-sfoglia', onclick: () => apriLibreria({ sceglie: addDaLibreria }) }, 'Sfoglia la libreria dei libri');
-    return h('div', {}, sfoglia, h('div', { style: 'height:8px' }), input, sug, extra, h('div', { style: 'height:8px' }), addBtn);
+    } }, h('span', { class: 'gymtxt' }, 'Aggiungi nuovo esercizio'));
+    const sfoglia = h('button', { class: 'btn3d', onclick: () => apriLibreria({ sceglie: addDaLibreria }) }, h('span', { class: 'gymtxt' }, 'Aggiungi dalla libreria degli esercizi'));
+    return h('div', {}, sfoglia, addBtn, campo);
   };
 
   const review = async () => {
