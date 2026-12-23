@@ -12,6 +12,10 @@ export const famigliaDi = (ex, mode = '') => {
     ?? FAMIGLIE.find((f) => [f.nome, ...(f.alias ?? []), ...f.varianti.map((v) => v.esistente)].filter(Boolean).some((n) => norm(n) === norm(ex.name)));
   if (!fam) return null;
   const daNome = fam.varianti.find((v) => v.esistente && norm(v.esistente) === norm(ex.name));
-  const daModo = fam.varianti.find((v) => mode && norm(v.modalita) === norm(mode));
+  // Prima la modalità identica, poi quella che contiene tutte le parole scritte («Seduto» → «da seduto», «EZ» → «bilanciere EZ»).
+  const parole = norm(mode).split(/\s+/).filter(Boolean);
+  const daModo = parole.length
+    ? fam.varianti.find((v) => norm(v.modalita) === norm(mode)) ?? fam.varianti.find((v) => parole.every((p) => norm(v.modalita).split(/\s+/).includes(p)))
+    : null;
   return { fam, modalita: (daModo ?? daNome ?? fam.varianti[0]).modalita };
 };

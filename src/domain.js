@@ -101,6 +101,8 @@ export const staleAction = (s, now, limitMs = STALE_MS) => {
 };
 // Stessa regola di "Termina": durata = tempo effettivo di allenamento fino a `end`, senza le pause.
 export const closeAt = (s, end) => ({ ...s, endedAt: end, startedAt: end - trainingElapsedMs(s, end), pausedAt: null, autoClosed: true });
+// Si riprende un allenamento in pausa: il tempo riparte da dov'era e la mezz'ora di inattività si conta da adesso, non da prima della pausa.
+export const riprendiPausa = (s, now) => ({ ...s, pausedTotal: (s.pausedTotal ?? 0) + (now - s.pausedAt), pausedAt: null, lastInputAt: now });
 export const closedAloneText = (s) => {
   const min = Math.round((s.endedAt - s.startedAt) / 60000);
   return `chiuso da solo dopo ${min === 1 ? '1 minuto' : `${min} minuti`}`;
@@ -123,6 +125,15 @@ export const newEntry = (item, sessions, historyOf, scelta) => {
   const sets = Array.from({ length: item.setCount }, (_, i) => ({ reps: null, kg: null, ...(ld ? proposedSet(ld.entry, i) : {}) }));
   return { exerciseId: item.exerciseId, sets, note: '', restSec: item.restSec, mode: scelta ?? qui?.entry.mode ?? item.mode ?? ld?.entry.mode ?? '', // modalità: parte da quella dell'ultima volta
     ...(item.conSuccessivo ? { conSuccessivo: true } : {}) };   // superserie con l'esercizio dopo
+};
+
+// Cambio di modalità a metà allenamento: le serie ancora da fare prendono i valori dell'ultima volta in quella modalità (in questa scheda o,
+// se non c'è, in un'altra); mai fatta: restano vuote. Serie fatte e kg già scritti a mano non si toccano.
+export const cambiaModalita = (entry, mode, sessions, historyOf) => {
+  if ((entry.mode ?? '') === mode) return entry;
+  const ld = lastDone(sessions, historyOf, entry.exerciseId, mode) ?? lastDoneAnywhere(sessions, entry.exerciseId, mode);
+  const sets = entry.sets.map((s, i) => (isSetDone(s) ? s : { ...s, ...(ld ? proposedSet(ld.entry, i) : { pReps: null, pKg: null }) }));
+  return { ...entry, mode, sets };
 };
 
 // Sostituisce un esercizio della scheda con un altro, nella stessa posizione e con le stesse serie. Il vecchio resta tra i nascosti
@@ -214,11 +225,11 @@ export const summarize = (session, history = [], historyOf = session.schedaId) =
   const past = (history ?? []).filter((x) => x.id !== session.id);
   if (closedSessions(past, historyOf).length === 0) return result;
 
-  // Volte passate in cui l'esercizio è stato fatto davvero, dalla più recente: [0] = ultima volta, [1] = quella prima.
-  const hitsOf = (exerciseId) => closedSessions(past, historyOf)
-    .map((x) => ({ date: x.date, entry: x.entries.find((e) => e.exerciseId === exerciseId && isEntryDone(e)) }))
+  // Volte passate in cui l'esercizio è stato fatto davvero nella stessa modalità, dalla più recente: [0] = ultima volta, [1] = quella prima.
+  const hitsOf = ({ exerciseId, mode }) => closedSessions(past, historyOf)
+    .map((x) => ({ date: x.date, entry: x.entries.find((e) => e.exerciseId === exerciseId && (e.mode ?? '') === (mode ?? '') && isEntryDone(e)) }))
     .filter((x) => x.entry);
-  const pairsAt = (k) => doneEntries.map((e) => ({ cur: e, hit: hitsOf(e.exerciseId)[k] })).filter((p) => p.hit);
+  const pairsAt = (k) => doneEntries.map((e) => ({ cur: e, hit: hitsOf(e)[k] })).filter((p) => p.hit);
   const pairs = pairsAt(0).map((p) => ({ cur: p.cur, prev: p.hit.entry }));
   const curT = tonnageOf(pairs.map((p) => p.cur));
   const prevT = tonnageOf(pairs.map((p) => p.prev));

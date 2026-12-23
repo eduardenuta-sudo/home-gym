@@ -91,7 +91,10 @@ const start = async () => {
   // Archiviazione persistente: evita che Safari svuoti i dati di un sito non usato.
   navigator.storage?.persist?.().catch(() => {});
 
+  let turno = 0;
   const render = async () => {
+    turno += 1;
+    const mio = turno;   // se intanto si va altrove, questa schermata arriva tardi e non si mostra
     current?.destroy?.();
     current = null;
     document.querySelectorAll('.overlay, .toast').forEach((e) => e.remove());
@@ -104,8 +107,13 @@ const start = async () => {
     }
     try {
       const out = await view({ db, params, navigate: (h) => navigate(h) });
+      if (mio !== turno) {
+        out?.destroy?.();
+        document.body.classList.toggle('verde', !!current?.destroy);   // il tema è della schermata che si vede: chi lo usa ha un destroy
+        return;
+      }
       current = out?.el ? out : { el: out };
-      const swap = () => { document.body.dataset.colore = coloreDi(hash); root.replaceChildren(current.el); window.scrollTo(0, 0); };
+      const swap = () => { document.body.classList.toggle('verde', !!current?.destroy); document.body.dataset.colore = coloreDi(hash); root.replaceChildren(current.el); window.scrollTo(0, 0); };
       // Cambio di schermata morbido: la nuova entra sfumando sopra la vecchia (View Transitions, iOS 18+), senza scatti.
       // Dove non c'è, la nuova schermata entra comunque con la sua animazione.
       if (current.el.classList?.contains('intro')) {
@@ -117,7 +125,7 @@ const start = async () => {
         current.el.classList?.add('pagina-entra');
       }
     } catch (err) {
-      showError(root, err);
+      if (mio === turno) showError(root, err);
     }
   };
 

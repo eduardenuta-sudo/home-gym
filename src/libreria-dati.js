@@ -74,7 +74,8 @@ export const LIBRERIA = [
     "Tricipite brachiale",
     "Deltoide anteriore"
    ]
-  }
+  },
+  "omino": true
  },
  {
   "pagina": 40,
@@ -144,7 +145,8 @@ export const LIBRERIA = [
     "Deltoide anteriore",
     "Tricipite brachiale"
    ]
-  }
+  },
+  "omino": true
  },
  {
   "pagina": 41,
@@ -426,7 +428,7 @@ export const LIBRERIA = [
     "Bicipite brachiale"
    ]
   },
-  "avviso_immagini": "Nell'illustrazione del libro i manubri cambiano orientamento tra le due posizioni; il testo non prevede nessuna rotazione."
+  "omino": true
  },
  {
   "pagina": 45,
@@ -567,7 +569,8 @@ export const LIBRERIA = [
     "Deltoide anteriore",
     "Bicipiti"
    ]
-  }
+  },
+  "omino": true
  },
  {
   "pagina": 47,
@@ -884,7 +887,8 @@ export const LIBRERIA = [
     "Tricipite",
     "Deltoide anteriore"
    ]
-  }
+  },
+  "omino": true
  },
  {
   "pagina": 52,
@@ -1748,7 +1752,8 @@ export const LIBRERIA = [
     "Trapezio medio",
     "Grande rotondo"
    ]
-  }
+  },
+  "omino": true
  },
  {
   "nome": "Lat machine presa stretta",
@@ -1812,7 +1817,8 @@ export const LIBRERIA = [
   "pagina": 66,
   "pagina_stampata": 67,
   "libro": "applicata",
-  "immagini": 2
+  "immagini": 2,
+  "omino": true
  },
  {
   "nome": "Lat machine presa neutra",
@@ -1862,7 +1868,8 @@ export const LIBRERIA = [
   "pagina": 67,
   "pagina_stampata": 68,
   "libro": "applicata",
-  "immagini": 2
+  "immagini": 2,
+  "omino": true
  },
  {
   "nome": "Rematore con bilanciere prono",
@@ -2125,7 +2132,8 @@ export const LIBRERIA = [
     "Bicipiti",
     "Deltoide posteriore"
    ]
-  }
+  },
+  "omino": true
  },
  {
   "pagina": 72,
@@ -2735,7 +2743,8 @@ export const LIBRERIA = [
     "Erettore spinale",
     "Gran dorsale"
    ]
-  }
+  },
+  "omino": true
  },
  {
   "pagina": 81,
@@ -3158,7 +3167,8 @@ export const LIBRERIA = [
     "Trapezio superiore",
     "Serrato anteriore"
    ]
-  }
+  },
+  "omino": true
  },
  {
   "pagina": 88,
@@ -3357,7 +3367,8 @@ export const LIBRERIA = [
     "Sovraspinato",
     "Trapezio Superiore"
    ]
-  }
+  },
+  "omino": true
  },
  {
   "pagina": 91,
@@ -4254,7 +4265,8 @@ export const LIBRERIA = [
     "Brachiale",
     "Brachioradiale"
    ]
-  }
+  },
+  "omino": true
  },
  {
   "pagina": 106,
@@ -6001,7 +6013,8 @@ export const LIBRERIA = [
     "Adduttori",
     "Erettori spinali"
    ]
-  }
+  },
+  "omino": true
  },
  {
   "pagina": 136,
@@ -6330,7 +6343,8 @@ export const LIBRERIA = [
   "pagina": 140,
   "pagina_stampata": 141,
   "libro": "applicata",
-  "immagini": 2
+  "immagini": 2,
+  "omino": true
  },
  {
   "nome": "Leg curl prono (lying leg curl)",
@@ -6414,7 +6428,7 @@ export const LIBRERIA = [
   },
   "esecuzione": [
    "Siediti con la schiena appoggiata",
-   "Cuscinetto sulle caviglie o sui polpacci",
+   "Cuscinetto dietro le caviglie, appoggiato al tendine d'Achille",
    "Fletti le ginocchia spingendo il cuscinetto verso il basso/indietro",
    "Contrai e torna in modo controllato"
   ],
@@ -6454,7 +6468,8 @@ export const LIBRERIA = [
   "pagina": 142,
   "pagina_stampata": 143,
   "libro": "applicata",
-  "immagini": 2
+  "immagini": 2,
+  "omino": true
  },
  {
   "nome": "Hip thrust",

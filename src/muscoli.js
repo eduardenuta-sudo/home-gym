@@ -24,10 +24,10 @@ export const settimana = (g) => Math.floor((g + 3) / 7);   // lunedì–domenica
 const REGOLE = [
   ['Petto', /pettoral/],
   ['Schiena', /dorsal|trapezio|romboid/],
-  ['Gambe', /quadricip|femoral|gluteo|polpacc|adduttor|gastrocnem/],
+  ['Gambe', /quadricip|femoral|ischiocrural|glute|polpacc|adduttor|gastrocnem/],
   ['Spalle', /deltoid/],
-  ['Braccia', /bicipite|tricipite|brachioradial|brachiale/],
-  ['Addome', /addominal/],
+  ['Braccia', /bicipit|tricipit|brachioradial|brachiale/],
+  ['Addome', /addom|obliqu/],
 ];
 export const gruppoDi = (muscleTarget) => {
   const t = String(muscleTarget ?? '').toLowerCase();
@@ -44,7 +44,7 @@ export const muscoliAllenati = (esercizi) => {
       for (const m of e.ruoli?.primari ?? [e.muscleTarget]) for (const d of gruppiMuscolo(m)) if (DELTOIDI.includes(d)) nomi.add(d);
       continue;
     }
-    nomi.add(g !== 'Braccia' ? g : /tricipite/i.test(e.muscleTarget) ? 'Tricipiti' : 'Bicipiti');
+    nomi.add(g !== 'Braccia' ? g : /tricipit/i.test(e.muscleTarget) ? 'Tricipiti' : 'Bicipiti');
   }
   const ordine = ['Petto', 'Schiena', 'Gambe', ...DELTOIDI, 'Bicipiti', 'Tricipiti', 'Addome'];
   return ordine.filter((n) => nomi.has(n));

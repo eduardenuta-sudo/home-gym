@@ -1,7 +1,7 @@
 import { h, icon, modal, confirmBox, toast, todayIso, mmss, uid } from '../ui.js';
 import {
   formatDate, formatDuration, formatKg, formatSet, isEntryDone, summarize, isSetDone, lastBoxState, lastDone, lastDoneAnywhere, newSession,
-  parseKg, tonnage, addSet, removeLastSet, trainingElapsedMs, historyIds, proposedFrom, newEntry, replaceExercise,
+  parseKg, tonnage, addSet, removeLastSet, trainingElapsedMs, historyIds, proposedFrom, newEntry, replaceExercise, riprendiPausa, cambiaModalita,
 } from '../domain.js';
 import { createTimer, toSeconds } from '../timer.js';
 import { ringReal, unlockAudio, releaseAudio } from '../alarm.js';
@@ -97,8 +97,7 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
 
   // Riprendendo un allenamento messo in pausa ("Continua più tardi"): il tempo riparte da dove si era fermato.
   if (session.pausedAt != null) {
-    session.pausedTotal = (session.pausedTotal ?? 0) + (Date.now() - session.pausedAt);
-    session.pausedAt = null;
+    Object.assign(session, riprendiPausa(session, Date.now()));
     persist();
   }
 
@@ -223,17 +222,18 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
   // Tornando alla Home a metà allenamento: si chiede se continuarlo più tardi, salvarlo o scartarlo (se non c'è niente di salvato, si esce e basta).
   const leave = () => {
     if (!saved) { navigate('#/'); return; }
+    const iniziato = isStarted();   // mai iniziato: non c'è niente da continuare più tardi
     const m = modal(h('div', {},
       h('div', { class: 'cap' }, 'Esci dall\'allenamento'),
-      h('p', { class: 'txt' }, 'Lo continui più tardi, lo salvi adesso o lo scarti?'),
+      h('p', { class: 'txt' }, iniziato ? 'Lo continui più tardi, lo salvi adesso o lo scarti?' : 'Lo salvi adesso o lo scarti?'),
       h('div', { class: 'row2' },
-        h('button', { class: 'btn-line', onclick: () => { m.close(); pause(); } }, 'Continua più tardi'),
+        iniziato ? h('button', { class: 'btn-line', onclick: () => { m.close(); pause(); } }, 'Continua più tardi') : null,
         h('button', { class: 'btn-solid', onclick: () => { m.close(); finish(true); } }, 'Salva')),
       h('div', { class: 'row2' }, h('button', { class: 'btn-pink', onclick: () => { m.close(); discard(); } }, 'Scarta'))));   // Scarta chiede ancora conferma: non si cancella per sbaglio
   };
 
   const pause = async () => {
-    if (isStarted()) session.pausedAt = Date.now(); // il tempo si ferma e riparte quando riprendi
+    session.pausedAt = Date.now(); // il tempo si ferma e riparte quando riprendi
     await persist();
     navigate('#/');
   };
@@ -241,11 +241,12 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
   // Pulsante in fondo: scheda completa → si termina (con conferma); scheda incompleta → si sceglie tra pausa e fine.
   const endOrPause = () => {
     if (session.entries.every(isEntryDone)) { finish(); return; }
+    const iniziato = isStarted();
     const m = modal(h('div', {},
       h('div', { class: 'cap' }, 'Scheda non completa'),
-      h('p', { class: 'txt' }, 'Non hai compilato tutta la scheda. Metti l\'allenamento in pausa o lo termini così com\'è?'),
+      h('p', { class: 'txt' }, `Non hai compilato tutta la scheda. ${iniziato ? 'Metti l\'allenamento in pausa o lo termini' : 'Lo termini'} così com'è?`),
       h('div', { class: 'row2' },
-        h('button', { class: 'btn-line', onclick: () => { m.close(); pause(); } }, 'Metti in pausa'),
+        iniziato ? h('button', { class: 'btn-line', onclick: () => { m.close(); pause(); } }, 'Metti in pausa') : null,
         h('button', { class: 'btn-solid', onclick: () => { m.close(); finish(true); } }, 'Termina così'))));
   };
 
@@ -539,7 +540,7 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
       document.addEventListener('pointerdown', stop, true);
     };
     const changeRest = (delta) => {
-      const next = Math.max(MIN_REST, first.restSec + delta);
+      const next = Math.max(Math.min(MIN_REST, first.restSec), first.restSec + delta);   // sotto i 10 s (scelti con le rotelle) −10s non deve allungare
       const moved = next - first.restSec;
       applyRest(next);
       if (moved !== 0 && (timer.running() || timer.paused())) { timer.adjust(moved); timerTotal += moved; saveTimer(first.exerciseId); } // sposta anche il tempo che manca
@@ -750,7 +751,7 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
     escluso: giaInScheda,
     scegli: async (nuovo, modalita, chiudi) => {
       // Lo stesso esercizio con un'altra modalità: cambia solo la modalità di oggi.
-      if (nuovo.id === ex.id) { if (modalita) { entry.mode = modalita; if (saved) await persist(); chiudi(); render(); } return; }
+      if (nuovo.id === ex.id) { if (modalita) { Object.assign(entry, cambiaModalita(entry, modalita, closed, hist)); if (saved) await persist(); chiudi(); render(); } return; }
       if (giaInScheda(nuovo.id)) { toast(`«${nuovo.name}» è già nella scheda`, 'OK', null, 5000); return; }
       if (isEntryDone(entry) && !(await confirmBox('Sostituire?', `Hai già fatto delle serie di «${ex.name}» oggi: verranno tolte da questo allenamento.`, 'Sostituisci', 'btn-pink'))) return;
       const haStorico = closed.some((x) => x.entries.some((e) => e.exerciseId === ex.id && isEntryDone(e)));
@@ -784,7 +785,7 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
     ex.modes = ex.modes ?? [];
     const list = h('div', { class: 'modi' });
     const inp = h('input', { class: 'field-line', placeholder: 'Nuova modalità (es. presa larga)', 'aria-label': 'Nuova modalità' });
-    const use = (mode) => { entry.mode = mode; persist(); render(); m.close(); };
+    const use = (mode) => { Object.assign(entry, cambiaModalita(entry, mode, closed, hist)); persist(); render(); m.close(); };
     const draw = () => {
       list.replaceChildren(
         h('button', { class: `modo-op${entry.mode ? '' : ' on'}`, onclick: () => use('') }, 'Nessuna'),

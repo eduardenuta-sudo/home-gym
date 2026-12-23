@@ -70,7 +70,7 @@ const corpo = (e) => {
   const mus = [['primario', 'Primario'], ['secondario', 'Secondari'], ['stabilizzatori', 'Stabilizzatori']]
     .filter(([k]) => m[k]).map(([k, lab]) => h('p', {}, h('b', { class: 'lib-m' }, `${lab}: `), m[k]));
   const due = e.immagini === 2;
-  const figura = (n, didascalia) => h('div', { class: 'lib-im' }, h('img', { src: imgSrc(e, n), alt: `${e.nome}: ${didascalia}`, loading: 'lazy' }), h('span', {}, didascalia));
+  const figura = (n, didascalia) => h('div', { class: `lib-im${e.omino ? ' omino' : ''}` }, h('img', { src: imgSrc(e, n), alt: `${e.nome}: ${didascalia}`, loading: 'lazy' }), h('span', {}, didascalia));
   return [
     e.tipo ? h('p', { class: 'txt mute' }, e.tipo) : null,
     e.nota ? h('p', { class: 'txt mute lib-nota' }, e.nota) : null,
@@ -125,7 +125,7 @@ export const apriLibreria = ({ sceglie, soloEsercizio, modalita, indietroA, test
       .filter(({ f, v }) => !q || norm(`${f.nome} ${v.modalita}`).includes(q));
     const riga = ({ f, v }) => {
       const e = scheda(v.pagina);
-      return h('button', { class: 'lib-riga', onclick: () => apri(f, v.modalita) },
+      return h('button', { class: `lib-riga${e.omino ? ' omino' : ''}`, onclick: () => apri(f, v.modalita) },
         h('img', { src: imgSrc(e, e.immagini === 2 ? 1 : 0), alt: '', loading: 'lazy' }),
         h('span', { class: 'lib-nm' }, `${f.nome} · ${v.modalita}`, h('small', {}, `${f.gruppo} · ${e.muscoli?.primario ?? ''}`)),
         icon('chevronRight'));

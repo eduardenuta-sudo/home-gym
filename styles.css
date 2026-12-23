@@ -713,6 +713,11 @@ button.tit-rinomina .ico svg { width: 22px; height: 22px; stroke-width: 2.2; }
 .lib-imgs.uno { grid-template-columns: 1fr; }
 .lib-im { background: var(--field); border: var(--hair) solid var(--lime-soft); border-radius: 16px; padding: 6px; text-align: center; }
 .lib-im img { width: 100%; height: 190px; object-fit: contain; border-radius: 10px; display: block; background: #efe9dc; }
+/* Figure con l'omino nuovo: fondo scuro come il disegno (quelle del libro restano su beige). */
+.lib-im.omino img, .lib-riga.omino img { background: #0c0d10; }
+/* Una sotto l'altra, a tutta larghezza. */
+.lib-imgs:has(.omino) { grid-template-columns: 1fr; }
+.lib-imgs .lib-im.omino img { height: auto; max-height: 420px; }
 .lib-imgs.uno .lib-im img { height: auto; max-height: 220px; }
 .lib-im span { display: block; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--green); font-weight: 700; margin-top: 6px; }
 .lib-fonte { font-size: 13px; color: var(--mute); margin: 12px 0; }
