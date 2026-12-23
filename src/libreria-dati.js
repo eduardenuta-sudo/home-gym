@@ -354,7 +354,8 @@ export const LIBRERIA = [
     "Deltoide anteriore",
     "Tricipite brachiale"
    ]
-  }
+  },
+  "omino": true
  },
  {
   "pagina": 44,
@@ -1942,7 +1943,8 @@ export const LIBRERIA = [
   "pagina": 68,
   "pagina_stampata": 69,
   "libro": "applicata",
-  "immagini": 2
+  "immagini": 2,
+  "omino": true
  },
  {
   "nome": "Rematore supino (Yates row)",
@@ -2077,7 +2079,8 @@ export const LIBRERIA = [
     "Bicipiti",
     "Deltoide posteriore"
    ]
-  }
+  },
+  "omino": true
  },
  {
   "pagina": 71,
@@ -2202,7 +2205,8 @@ export const LIBRERIA = [
     "Bicipiti",
     "Deltoide posteriore"
    ]
-  }
+  },
+  "omino": true
  },
  {
   "pagina": 73,
@@ -3099,7 +3103,8 @@ export const LIBRERIA = [
     "Trapezio",
     "Serrato anteriore"
    ]
-  }
+  },
+  "omino": true
  },
  {
   "pagina": 87,
@@ -3314,7 +3319,8 @@ export const LIBRERIA = [
     "Sovraspinato",
     "Trapezio superiore"
    ]
-  }
+  },
+  "omino": true
  },
  {
   "pagina": 90,
@@ -3582,7 +3588,8 @@ export const LIBRERIA = [
     "Sottospinato",
     "Piccolo rotondo"
    ]
-  }
+  },
+  "omino": true
  },
  {
   "pagina": 94,
@@ -4206,7 +4213,8 @@ export const LIBRERIA = [
     "Brachiale",
     "Brachioradiale"
    ]
-  }
+  },
+  "omino": true
  },
  {
   "pagina": 105,
@@ -4320,7 +4328,8 @@ export const LIBRERIA = [
     "Brachiale",
     "Brachioradiale"
    ]
-  }
+  },
+  "omino": true
  },
  {
   "pagina": 107,
@@ -4386,7 +4395,8 @@ export const LIBRERIA = [
     "Brachioradiale",
     "Bicipite brachiale"
    ]
-  }
+  },
+  "omino": true
  },
  {
   "nome": "Curl panca Scott (preacher curl)",
@@ -4502,7 +4512,8 @@ export const LIBRERIA = [
   },
   "pagina": 109,
   "pagina_stampata": 110,
-  "libro": "applicata"
+  "libro": "applicata",
+  "omino": true
  },
  {
   "nome": "Curl concentrato",
@@ -4622,7 +4633,8 @@ export const LIBRERIA = [
   },
   "pagina": 111,
   "pagina_stampata": 112,
-  "libro": "applicata"
+  "libro": "applicata",
+  "omino": true
  },
  {
   "nome": "Curl ragno (spider curl)",
@@ -5187,7 +5199,8 @@ export const LIBRERIA = [
    "synergists": [
     "Anconeo"
    ]
-  }
+  },
+  "omino": true
  },
  {
   "pagina": 122,
@@ -6201,7 +6214,8 @@ export const LIBRERIA = [
     "Ischiocrurali",
     "Adduttori"
    ]
-  }
+  },
+  "omino": true
  },
  {
   "nome": "Pressa per le gambe (leg press)",
@@ -6681,7 +6695,8 @@ export const LIBRERIA = [
   "pagina": 145,
   "pagina_stampata": 146,
   "libro": "applicata",
-  "immagini": 2
+  "immagini": 2,
+  "omino": true
  },
  {
   "nome": "Affondo inverso",
@@ -6802,7 +6817,8 @@ export const LIBRERIA = [
     "Ischiocrurali",
     "Adduttori"
    ]
-  }
+  },
+  "omino": true
  },
  {
   "pagina": 148,
@@ -6868,7 +6884,8 @@ export const LIBRERIA = [
     "Grande gluteo",
     "Ischiocrurali"
    ]
-  }
+  },
+  "omino": true
  },
  {
   "pagina": 149,
@@ -7310,7 +7327,8 @@ export const LIBRERIA = [
     "Soleo",
     "Tibiale anteriore"
    ]
-  }
+  },
+  "omino": true
  },
  {
   "pagina": 157,
@@ -8353,7 +8371,8 @@ export const LIBRERIA = [
    "synergists": [
     "Obliqui"
    ]
-  }
+  },
+  "omino": true
  },
  {
   "pagina": 176,
@@ -8573,7 +8592,8 @@ export const LIBRERIA = [
     "Obliqui",
     "Retto femorale"
    ]
-  }
+  },
+  "omino": true
  },
  {
   "nome": "Taglialegna al cavo (woodchop)",
