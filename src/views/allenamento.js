@@ -4,7 +4,7 @@ import {
   parseKg, tonnage, addSet, removeLastSet, trainingElapsedMs, historyIds, proposedFrom, newEntry, replaceExercise, riprendiPausa, cambiaModalita,
 } from '../domain.js';
 import { createTimer, toSeconds } from '../timer.js';
-import { ringReal, unlockAudio, releaseAudio } from '../alarm.js';
+import { ringReal, unlockAudio, releaseAudio, audioUscito } from '../alarm.js';
 import { createRing } from '../ring.js';
 import { wheel } from '../wheel.js';
 import { enableKeepAwake, disableKeepAwake } from '../keep-awake.js';
@@ -144,9 +144,12 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
   const timer = createTimer({ onTick: (s) => timerUi.onTick(s), onDone: () => timerUi.onDone() });
   cleanup.push(() => { timer.stop(); ringing?.stop(); releaseAudio(); });
   const wakeAudio = () => { if (timer.running()) unlockAudio(); }; // l'audio si tocca solo con un riposo in corso: così la musica degli altri non si ferma
-  document.addEventListener('pointerdown', wakeAudio, true);
-  cleanup.push(() => document.removeEventListener('pointerdown', wakeAudio, true));
-  const onVisible = () => { timer.check(); if (timer.running()) unlockAudio(); };
+  // «touchend» e «click»: per l'iPhone solo la fine del tocco è un gesto che può far suonare, il «pointerdown» no.
+  for (const ev of ['pointerdown', 'touchend', 'click']) {
+    document.addEventListener(ev, wakeAudio, true);
+    cleanup.push(() => document.removeEventListener(ev, wakeAudio, true));
+  }
+  const onVisible = () => { if (document.hidden) { audioUscito(); return; } timer.check(); if (timer.running()) unlockAudio(); };
   document.addEventListener('visibilitychange', onVisible);
   cleanup.push(() => document.removeEventListener('visibilitychange', onVisible));
 
@@ -498,26 +501,18 @@ const workout = ({ db, scheda: scheda0, session, isNew, exById, closed, allSessi
     };
     // Serie completata: il riposo parte da solo (vedi riposo.js).
     const riposa = (i) => {
-      const r = completaGiro(group.map((e) => e.sets[i]).filter(Boolean), { attivo: timer.running() || timer.paused(), aMano: !!session.riposoAMano });
-      session.riposoAMano = r.aMano;
+      const r = completaGiro(group.map((e) => e.sets[i]).filter(Boolean), { attivo: timer.running() || timer.paused() });
       if (r.avvia) startTimer(true);
       // In superserie il timer conta già dopo il primo esercizio; la pagina si sposta solo a compilazione finita.
       if (r.mostra && (timer.running() || timer.paused())) mostraTimer();
-      persist();
-    };
-    // Avvio a mano da timer fermo, prima di compilare la serie: completandola non ne parte un secondo.
-    // «Riavvia» invece riprende un riposo già contato e non conta come avvio a mano.
-    const avviaAMano = () => {
-      if (Date.now() - silencedAt < 400) return;
-      session.riposoAMano = true;
-      startTimer();
       persist();
     };
     // Toccando il tempo: avvia; se sta contando mette in pausa; se è in pausa riparte da dove era.
     const tapBig = () => {
       if (timer.running()) { timer.pause(); saveTimer(first.exerciseId); setMid(true); return; }
       if (timer.paused()) { unlockAudio(); timer.resume(); saveTimer(first.exerciseId); setMid(true); return; }
-      avviaAMano();
+      startTimer();
+      persist();
     };
     setMid(false);
     timerUi.onTick = (s) => { big.textContent = mmss(s); ring.set(timerTotal > 0 ? Math.min(1, s / timerTotal) : 0); };
