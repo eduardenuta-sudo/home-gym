@@ -453,8 +453,6 @@ button.btn3d:active, button.btn3d.premuto { box-shadow: 0 3px 8px rgba(0, 0, 0, 
 /* Pulsante piccolo sotto ogni scheda nella schermata Inizia */
 .arch-btn { position: relative; z-index: 1; display: block; margin: 0 auto 40px; color: var(--verde-tema); border-color: rgba(var(--a4), .55); background: rgba(10, 12, 14, .55); }
 
-/* La scheda col suo pulsante archivio forma un gruppo: spazio stretto dentro, largo tra i gruppi */
-button.scheda3d:has(+ .arch-btn) { margin-bottom: 12px; }
 
 /* TEMA VERDE in tutta l'app: bordi nel verde del tema e, sui pulsanti, contorno verde e ombra di verde sfumato (al posto del nero).
    I pulsanti rosa (azioni di avviso) seguono lo stesso schema nel loro colore. */
@@ -838,3 +836,21 @@ body[data-colore="azzurro"], button[data-colore="azzurro"] {
 .lib-sez { display: flex; align-items: center; gap: 10px; width: 100%; margin-bottom: 10px; padding: 14px 12px; border-radius: 14px; border: var(--line1) solid var(--lime); background: rgba(13, 15, 21, .92); color: var(--white); font: inherit; font-size: 17px; text-align: left; }
 .lib-sez small { margin-left: auto; color: var(--mute); font-size: 15px; }
 .lib-sez .ico { display: inline-flex; transition: transform .25s; }
+
+/* Omino 3D nella schermata Inizia: grande in alto (ultimi 10 giorni), piccolo a sinistra di ogni scheda */
+.omino { display: block; opacity: 0; transition: opacity .3s; touch-action: pan-y; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.omino.pronto { opacity: 1; }
+.hero-inizia .omino { width: 214px; height: 354px; margin: 0 auto; }
+.omino-leg { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 14px; margin: 4px 0 20px; font-size: 15px; color: var(--mute); position: relative; z-index: 1; }
+.omino-leg b { flex-basis: 100%; text-align: center; font-size: 17px; color: var(--text); }
+.omino-leg span::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; background: #d21d27; }
+.omino-leg .l1::before { background: #ff8a00; }
+.omino-leg .l2::before { background: #19e06a; }
+.riga-scheda { display: flex; align-items: center; gap: 8px; position: relative; z-index: 1; margin-bottom: 26px; }
+.riga-scheda .omino-scheda { flex: none; width: 104px; height: 190px; }
+.riga-scheda .col-scheda { flex: 1; min-width: 0; }
+.riga-scheda button.scheda3d { margin: 0; padding: 18px 10px; }
+.riga-scheda .arch-btn { margin: 12px auto 0; }
+.omino-fonte { text-align: center; font-size: 15px; position: relative; z-index: 1; }
+.intro .omino-leg, .intro .omino-scheda, .intro .omino-fonte { opacity: 0; }
+.intro.urto .omino-leg, .intro.urto .omino-scheda.pronto, .intro.urto .omino-fonte { animation: intro-su .35s cubic-bezier(.16, 1, .3, 1) .12s both; }

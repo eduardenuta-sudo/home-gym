@@ -17,6 +17,7 @@ import { chiudiScadute } from './autochiusura.js';
 import { navigate } from './rotta.js';
 import { unisciShoulder } from './unione.js';
 import { applicaRuoli } from './ruoli.js';
+import { preparaOmino } from './omino.js';
 
 const routes = [
   [/^#\/inizia$/, renderInizia],
@@ -38,7 +39,7 @@ const routes = [
 
 // Immagini delle aperture delle altre pagine, chieste appena la prima schermata è pronta e tenute lì: al tocco non si aspetta la rete.
 let pronte = [];
-const preparaImmagini = () => { pronte = ['img/inizia-gym.png', 'img/home-schegge-viola.png', 'img/home-schegge-giallo.png', 'img/home-schegge-azzurro.png', 'img/inizia-gym-sagoma.png', 'img/archivio-gym.png', 'img/archivio-gym-sagoma.png', 'img/crea-gym.png', 'img/crea-gym-sagoma.png', 'img/progressi-gym.png', 'img/progressi-gym-sagoma.png', 'img/backup-gym.png', 'img/backup-gym-sagoma.png'].map((src) => Object.assign(new Image(), { src })); };
+const preparaImmagini = () => { pronte = ['img/home-schegge-viola.png', 'img/home-schegge-giallo.png', 'img/home-schegge-azzurro.png', 'img/omino-sagoma.png', 'img/archivio-gym.png', 'img/archivio-gym-sagoma.png', 'img/crea-gym.png', 'img/crea-gym-sagoma.png', 'img/progressi-gym.png', 'img/progressi-gym-sagoma.png', 'img/backup-gym.png', 'img/backup-gym-sagoma.png'].map((src) => Object.assign(new Image(), { src })); };
 
 let current = null;
 
@@ -133,6 +134,7 @@ const start = async () => {
   window.addEventListener('hashchange', render);
   await render();
   preparaImmagini();
+  setTimeout(() => preparaOmino().catch(() => {}), 2000);   // dopo l'apertura della Home, per non rallentarla
   chiusi.forEach((t) => toast(t, 'OK', null, 8000));
 
   // Con l'app già aperta si controlla SOLO al rientro (dopo il blocco del telefono o un altro programma): mai mentre la si sta guardando.

@@ -1,0 +1,7 @@
+omino-grande.bin, omino-piccolo.bin
+Muscoli e ossa: Z-Anatomy (https://www.z-anatomy.com), derivato da BodyParts3D, (c) The Database Center for Life Science.
+Licenza CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/
+Modifiche: modello semplificato, muscoli ingranditi, parti nascoste tolte, scheletro aggiunto. I due file sono distribuiti con la stessa licenza.
+Testa, mani e piedi: MakeHuman (http://www.makehumancommunity.org), CC0 1.0.
+
+src/three.module.min.js: three.js (https://threejs.org), licenza MIT, (c) 2010-2024 three.js authors.
