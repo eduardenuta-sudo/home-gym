@@ -838,8 +838,8 @@ body[data-colore="azzurro"], button[data-colore="azzurro"] {
 .lib-sez .ico { display: inline-flex; transition: transform .25s; }
 
 /* Omino 3D nella schermata Inizia: grande in alto (ultimi 10 giorni), piccolo a sinistra di ogni scheda */
-.omino { display: block; opacity: 0; transition: opacity .3s; touch-action: pan-y; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.omino.pronto { opacity: 1; }
+canvas.omino { display: block; opacity: 0; transition: opacity .3s; touch-action: pan-y; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+canvas.omino.pronto { opacity: 1; }   /* solo le tele: nella Libreria «omino» segna le schede con le figure nuove */
 .hero-inizia .omino { width: 214px; height: 354px; margin: 0 auto; }
 .omino-leg { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 14px; margin: 4px 0 20px; font-size: 15px; color: var(--mute); position: relative; z-index: 1; }
 .omino-leg b { flex-basis: 100%; text-align: center; font-size: 17px; color: var(--text); }
