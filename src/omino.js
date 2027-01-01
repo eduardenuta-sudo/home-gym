@@ -9,7 +9,7 @@ const SPINTA_MAX = 14;         // radianti al secondo: anche un colpo forte rest
 const BATTITO = 1.5;           // secondi di una pulsazione dei muscoli allenati, dopo il tocco
 const CENTRO = .84, MEZZA = .93;   // la tela inquadra da sotto il cerchio a sopra la testa
 // Rosso, arancione e verde della vista Serie. `base`: muscoli che non si contano. `luce`: quanto brillano.
-const TINTA = { fondo: '#2a1412', base: '#43292a', osso: '#6b6660', pelle: '#8a8580', orlo: '#ffe2d6', cerchio: '#19e06a', livelli: ['#b3141c', '#ff8a00', '#19e06a'], luce: [.05, .10, .16] };
+const TINTA = { fondo: '#1f1d1c', base: '#8a8580', osso: '#6b6660', pelle: '#8a8580', orlo: '#ffe2d6', cerchio: '#19e06a', livelli: ['#8a8580', '#ff8a00', '#19e06a'], luce: [.05, .10, .16] };
 
 // Scheletro: padre e perno di ogni osso. 0 bacino, 1 busto, 2 testa; poi, per lato: spalla, braccio, avambraccio, coscia, gamba, piede, mano; 17-18 avambraccio basso.
 const PADRE = [-1, 0, 1, 1, 3, 4, 0, 6, 7, 17, 1, 10, 11, 0, 13, 14, 18, 5, 12];
@@ -197,7 +197,7 @@ const ciclo = (ora) => {
   if (viste.size) requestAnimationFrame(ciclo); else gira = false;
 };
 
-// Una tela con l'omino. `livelli`: { muscolo: 0 rosso, 1 arancione, 2 verde }; quelli che mancano sono rossi.
+// Una tela con l'omino. `livelli`: { muscolo: 0 grigio, 1 arancione, 2 verde }; quelli che mancano sono grigi.
 // `riserva`: chiamata se il 3D non parte su questo telefono.
 export const creaOmino = (cv, livelli, { piccola = false, riserva } = {}) => {
   const v = { ...nuovaVista(piccola), cv, livelli, nata: performance.now(), visibile: true, fatta: false, inPagina: false };

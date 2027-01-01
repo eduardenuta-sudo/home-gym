@@ -843,7 +843,7 @@ canvas.omino.pronto { opacity: 1; }   /* solo le tele: nella Libreria «omino» 
 .hero-inizia .omino { width: 214px; height: 354px; margin: 0 auto; }
 .omino-leg { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 14px; margin: 4px 0 20px; font-size: 15px; color: var(--mute); position: relative; z-index: 1; }
 .omino-leg b { flex-basis: 100%; text-align: center; font-size: 17px; color: var(--text); }
-.omino-leg span::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; background: #d21d27; }
+.omino-leg span::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; background: #8a8580; }
 .omino-leg .l1::before { background: #ff8a00; }
 .omino-leg .l2::before { background: #19e06a; }
 .riga-scheda { display: flex; align-items: center; gap: 8px; position: relative; z-index: 1; margin-bottom: 26px; }

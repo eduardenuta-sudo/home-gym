@@ -1,5 +1,5 @@
 // Quali muscoli accendere sull'omino, e con che colore. Logica pura: niente DOM, niente database.
-// Livelli: 0 = non allenato (rosso), 1 = intermedio (arancione), 2 = allenato (verde).
+// Livelli: 0 = non allenato (grigio, come la pelle), 1 = intermedio (arancione), 2 = allenato (verde).
 import { giorno } from './muscoli.js';
 import { isSetDone } from './domain.js';
 

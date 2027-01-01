@@ -4,17 +4,17 @@ import { GRUPPI_MUSCOLI, pesiEsercizio } from './ruoli.js';
 import { giorno, isoDi, settimana, stima, ATTESA, ANTICIPO } from './muscoli.js';
 import { isSetDone, tonnage } from './domain.js';
 
-const LUNEDI = (idx) => idx * 7 - 3;   // giorno del lunedì della settimana `idx` (vedi `settimana`)
+const PERIODI = 8;   // periodi da 7 giorni mostrati nella vista Serie
 const tondo = (n) => Math.round(n * 100) / 100;
 
-// Per gruppo e per settimana: tonnellaggio e serie pesati, ultimo giorno con dati, contributo di ogni esercizio.
-const aggrega = ({ sessions, exercises, f }) => {
+// Per gruppo e per periodo (`periodo` dà l'indice di un giorno; di norma la settimana): tonnellaggio e serie pesati, ultimo giorno con dati, contributo di ogni esercizio.
+const aggrega = ({ sessions, exercises, f, periodo = settimana }) => {
   const perId = new Map(exercises.map((e) => [e.id, { e, pesi: pesiEsercizio(e, f) }]));
   const gruppi = new Map();
   for (const session of sessions) {
     const d = giorno(session.date);
     if (!Number.isFinite(d)) continue;
-    const w = settimana(d);
+    const w = periodo(d);
     for (const entry of session.entries) {
       const info = perId.get(entry.exerciseId);
       if (!info || info.pesi.size === 0) continue;
@@ -67,17 +67,17 @@ export const andamentoTonnellaggio = ({ sessions, exercises, oggi, f }) => {
   });
 };
 
-// Una voce per ciascun gruppo (anche senza dati): serie effettive per settimana, con il contributo di ogni esercizio.
+// Una voce per ciascun gruppo: serie effettive negli ultimi 8 periodi di 7 giorni, contati all'indietro da oggi (l'ultimo = ultimi 7 giorni),
+// con il contributo di ogni esercizio. Gruppo mai allenato: nessun periodo.
 export const serieSettimanali = ({ sessions, exercises, oggi, f }) => {
-  const corrente = settimana(giorno(oggi));
-  const gruppi = aggrega({ sessions, exercises, f });
+  const oggiG = giorno(oggi);
+  const gruppi = aggrega({ sessions, exercises, f, periodo: (d) => Math.floor((oggiG - d) / 7) });
   return GRUPPI_MUSCOLI.map((gruppo) => {
-    const sett = gruppi.get(gruppo) ?? new Map();
-    const settimane = [...sett.keys()].sort((a, b) => a - b).map((w) => ({
-      inizio: isoDi(LUNEDI(w)),
-      serie: tondo(sett.get(w).serie),
-      parziale: w === corrente,
-      esercizi: [...sett.get(w).esercizi].map(([nome, serie]) => ({ nome, serie: tondo(serie) })).sort((a, b) => b.serie - a.serie || a.nome.localeCompare(b.nome)),
+    const sett = gruppi.get(gruppo);
+    const settimane = !sett ? [] : Array.from({ length: PERIODI }, (_, i) => PERIODI - 1 - i).map((fa) => ({
+      inizio: isoDi(oggiG - fa * 7 - 6),
+      serie: tondo(sett.get(fa)?.serie ?? 0),
+      esercizi: [...(sett.get(fa)?.esercizi ?? [])].map(([nome, serie]) => ({ nome, serie: tondo(serie) })).sort((a, b) => b.serie - a.serie || a.nome.localeCompare(b.nome)),
     }));
     return { gruppo, settimane };
   });
