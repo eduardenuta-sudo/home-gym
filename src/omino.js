@@ -6,7 +6,6 @@ const PAUSA = 10_000;          // dopo il tocco resta fermo 10 secondi, poi ripr
 const DITO = 0.011;            // quanto gira per ogni punto di trascinamento (il piccolo il doppio: ha meno spazio)
 const ATTRITO = 3;             // quanto in fretta si spegne la spinta data col dito (più alto = si ferma prima)
 const SPINTA_MAX = 14;         // radianti al secondo: anche un colpo forte resta guardabile
-const BATTITO = 1.5;           // secondi di una pulsazione dei muscoli allenati, dopo il tocco
 const CENTRO = .84, MEZZA = .93;   // la tela inquadra da sotto il cerchio a sopra la testa
 // Rosso, arancione e verde della vista Serie. `base`: muscoli che non si contano. `luce`: quanto brillano.
 const TINTA = { fondo: '#1f1d1c', base: '#8a8580', osso: '#6b6660', pelle: '#8a8580', orlo: '#ffe2d6', cerchio: '#19e06a', livelli: ['#8a8580', '#ff8a00', '#19e06a'], luce: [.05, .10, .16] };
@@ -95,23 +94,28 @@ const crea = async () => {
   // Posa a riposo: respiro, testa che si guarda intorno, braccia rilassate con i palmi verso le gambe.
   const posa = (t) => {
     const respiro = Math.sin(t * 1.7);
-    ossa[1].rotation.set(respiro * .7 * RAD, Math.sin(t * .55) * .03, 0); ossa[1].scale.setScalar(1 + respiro * .006);
+    // Il petto si allarga e va in avanti, le spalle salgono; testa e braccia non si gonfiano (scala inversa).
+    const sx = 1 + respiro * .028, sy = 1 + respiro * .008, sz = 1 + respiro * .045;
+    ossa[1].rotation.set(-respiro * 1.1 * RAD, Math.sin(t * .55) * .03, 0); ossa[1].scale.set(sx, sy, sz);
+    [2, 3, 10].forEach((i) => ossa[i].scale.set(1 / sx, 1 / sy, 1 / sz));
+    [3, 10].forEach((i) => { ossa[i].position.y = perni[i][1] - perni[1][1] + respiro * .007; });
     ossa[2].rotation.y = Math.sin(t * .42) * .16;
+    const apre = respiro > 0 ? respiro * respiro * 6 : 0;   // gradi: inspirando le braccia si allargano un po', poi tornano giù
     [[1, 3], [-1, 10]].forEach(([s, B], l) => {
       const f = Math.sin(t * 1.1 + s) * 1.4 * (t ? 1 : 0);
       ossa[B].rotation.z = s * respiro * .8 * RAD;
-      ossa[B + 1].rotation.set(f * RAD, 0, s * 4 * RAD);
+      ossa[B + 1].rotation.set(f * RAD, 0, s * (4 + apre) * RAD);
       ossa[B + 2].rotation.x = (f - 9) * RAD;
       ossa[17 + l].quaternion.setFromAxisAngle(asse[l], s * 66 * RAD);
       ossa[B + 6].rotation.x = -4 * RAD;
     });
   };
 
-  // Disegna un omino sulla sua tela. `battito` (0–1): quanto si abbassa il colore dei muscoli allenati (sono già al massimo: più accesi non si noterebbe).
-  const disegna = (cv, livelli, piccola, angolo, t, battito = 0) => {
+  // Disegna un omino sulla sua tela.
+  const disegna = (cv, livelli, piccola, angolo, t) => {
     const w = cv.width, h = cv.height;
     if (w > largo || h > alto) { largo = Math.max(largo, w); alto = Math.max(alto, h); ren.setSize(largo, alto, false); }
-    gruppi.forEach((g, i) => { if (!g) return; const l = livelli[g] ?? 0; const k = l ? 1 - battito * .5 : 1; U.uC.value[i].copy(colori[l]).multiplyScalar(k); U.uE.value[i] = TINTA.luce[l]; });
+    gruppi.forEach((g, i) => { if (!g) return; const l = livelli[g] ?? 0; U.uC.value[i].copy(colori[l]); U.uE.value[i] = TINTA.luce[l]; });
     corpi[0].visible = !piccola; corpi[1].visible = piccola;
     posa(t); giro.rotation.y = angolo;
     cam.aspect = w / h; cam.position.set(0, CENTRO + .16, MEZZA / Math.tan(12 * RAD)); cam.lookAt(0, CENTRO, 0); cam.updateProjectionMatrix();
@@ -145,11 +149,8 @@ export const avanza = (v, dt, ora) => {
   v.vel = toccato ? 0 : v.vel + (GIRO - v.vel) * Math.min(1, dt * 2);
   v.angolo += v.vel * dt;
   v.t += dt;
-  v.acceso += ((toccato ? 1 : 0) - v.acceso) * Math.min(1, dt * 5);
-  v.fase = v.acceso < .01 ? 0 : v.fase + dt;   // ogni tocco comincia dal colore normale
-  v.battito = v.acceso * (.5 - .5 * Math.cos((v.fase / BATTITO) * 2 * Math.PI));
 };
-export const nuovaVista = (piccola = false) => ({ piccola, angolo: 0, vel: GIRO, t: 0, dito: null, spinta: 0, fermoFino: 0, acceso: 0, fase: 0, battito: 0 });
+export const nuovaVista = (piccola = false) => ({ piccola, angolo: 0, vel: GIRO, t: 0, dito: null, spinta: 0, fermoFino: 0 });
 
 // Trascinando in orizzontale si gira l'omino; in verticale la pagina scorre come sempre (touch-action in styles.css).
 const ascolta = (v) => {
@@ -191,7 +192,7 @@ const ciclo = (ora) => {
     if (!v.cv.closest('.intro') && !fermo()) avanza(v, dt, ora);
     if (v.fatta && (!turno || apertura || fermo() || !v.visibile)) continue;
     if (motore.perso() || !misura(v)) continue;
-    motore.disegna(v.cv, v.livelli, v.piccola, v.angolo, v.t, v.battito);
+    motore.disegna(v.cv, v.livelli, v.piccola, v.angolo, v.t);
     v.fatta = true; v.cv.classList.add('pronto');
   }
   if (viste.size) requestAnimationFrame(ciclo); else gira = false;

@@ -696,7 +696,8 @@ export const LIBRERIA = [
     "Tricipiti",
     "Deltoide anteriore"
    ]
-  }
+  },
+  "omino": true
  },
  {
   "pagina": 49,
@@ -2341,7 +2342,8 @@ export const LIBRERIA = [
     "Grande rotondo",
     "Tricipite (capo lungo)"
    ]
-  }
+  },
+  "omino": true
  },
  {
   "pagina": 75,
