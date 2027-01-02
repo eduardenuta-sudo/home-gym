@@ -1,5 +1,5 @@
 // Service worker: tiene in cache i file dell'app per l'uso offline. Non tocca mai i dati (IndexedDB).
-const CACHE = 'allenamento-v52';
+const CACHE = 'allenamento-v53';
 const FILES = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
   'src/app.js', 'src/db.js', 'src/domain.js', 'src/backup.js', 'src/timer.js', 'src/superserie.js', 'src/riposo.js', 'src/alarm.js',
@@ -286,6 +286,8 @@ const FILES = [
   'img/libreria/187_0.webp',
   'img/libreria/187_1.webp',
   'img/libreria/188_0.webp',
+  'img/libreria/901_0.webp',
+  'img/libreria/901_1.webp',
   // LIBRERIA-FINE
   'img/home-gym.png', 'img/inizia-gym.png', 'img/archivio-gym.png', 'img/home-gym-sagoma.png', 'img/home-gym-vetri.png', 'img/home-cielo.png', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
 ];

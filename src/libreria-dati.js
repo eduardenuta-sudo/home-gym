@@ -9107,6 +9107,74 @@ export const LIBRERIA = [
   "libro": "applicata",
   "cap": "9 · Core",
   "gruppo": "Addome"
+ },
+ {
+  "pagina": 901,
+  "libro": "aggiunto",
+  "nome": "Bayesian curl",
+  "cap": "Bicipiti",
+  "gruppo": "Bicipiti",
+  "immagini": 2,
+  "muscoli": {
+   "primario": "Bicipite brachiale (capo lungo)",
+   "secondario": "Brachiale, Brachioradiale",
+   "stabilizzatori": "Core, Deltoide anteriore"
+  },
+  "esecuzione": [
+   "Carrucole in basso, una maniglia per mano, spalle alla macchina",
+   "Fai un passo avanti e metti un piede davanti all'altro, busto fermo",
+   "Parti con le braccia quasi tese e portate dietro il corpo",
+   "Fletti i gomiti tenendoli dietro il busto, palmi verso l'alto",
+   "Torna indietro in modo controllato fino a sentire il bicipite allungato"
+  ],
+  "esecuzione_nota": "Con il braccio dietro il corpo la spalla è in estensione: il capo lungo del bicipite lavora più allungato, come nel curl su panca inclinata, e il cavo tiene la tensione costante.",
+  "movimenti": [
+   {
+    "e": "Concentrica",
+    "t": "Flessione del gomito"
+   },
+   {
+    "e": "Eccentrica",
+    "t": "Estensione del gomito"
+   }
+  ],
+  "reclutamento": [
+   {
+    "e": "Agonisti",
+    "t": "Bicipite brachiale (capo lungo)"
+   },
+   {
+    "e": "Sinergisti",
+    "t": "Brachiale, Brachioradiale"
+   },
+   {
+    "e": "Stabilizzatori",
+    "t": "Core, Deltoide anteriore"
+   }
+  ],
+  "errori": [
+   {
+    "t": "Portare i gomiti in avanti",
+    "d": "Si perde l'allungamento del capo lungo"
+   },
+   {
+    "t": "Usare lo slancio del busto",
+    "d": "Si perde l'isolamento dei bicipiti"
+   },
+   {
+    "t": "Carico eccessivo",
+    "d": "Non si completa il movimento"
+   }
+  ],
+  "app": {
+   "muscleTarget": "Bicipite brachiale",
+   "synergists": [
+    "Brachiale",
+    "Brachioradiale"
+   ]
+  },
+  "fonte": "Esercizio aggiunto da noi, non è nel libro. Testo ricavato da Chinesiologia Applicata all'Allenamento, pag. 110 (curl inclinato) e 112 (curl al cavo basso).",
+  "omino": true
  }
 ];
 
@@ -9659,6 +9727,10 @@ export const FAMIGLIE = [
    {
     "pagina": 111,
     "modalita": "cavo basso"
+   },
+   {
+    "pagina": 901,
+    "modalita": "Bayesian curl"
    },
    {
     "pagina": 112,

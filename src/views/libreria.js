@@ -81,7 +81,7 @@ const corpo = (e) => {
     e.movimenti?.length ? box('Movimenti articolari', ...righe(e.movimenti)) : null,
     e.reclutamento?.length ? box('Reclutamento muscolare', ...righe(e.reclutamento)) : null,
     e.errori?.length ? box('Errori comuni', h('ul', {}, ...e.errori.map((x) => h('li', {}, h('b', {}, x.t), x.d ? `: ${x.d}` : '')))) : null,
-    h('p', { class: 'lib-fonte' }, `Fonte: Chinesiologia Applicata all'Allenamento, pag. ${e.pagina_stampata} · ${e.nome}`),
+    h('p', { class: 'lib-fonte' }, e.fonte ?? `Fonte: Chinesiologia Applicata all'Allenamento, pag. ${e.pagina_stampata} · ${e.nome}`),
   ];
 };
 
